@@ -1,0 +1,294 @@
+import { CURATED_GENE_PROFILES, CURATED_VARIANT_PROFILES } from '../data/curatedInspectorPresets.js';
+import { classifyGeneEpistemic, classifyVariantEvidence } from '../utils/epistemicClassifier.js';
+
+const CACHE = new Map();
+
+async function fetchJsonWithTimeout(url, timeoutMs = 6000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function findCuratedGene(rawQuery) {
+  const clean = String(rawQuery || '').trim().toUpperCase();
+  for (const [key, val] of Object.entries(CURATED_GENE_PROFILES)) {
+    if (key.toUpperCase() === clean) return val;
+  }
+  return null;
+}
+
+function findCuratedVariant(rawRsid) {
+  const clean = String(rawRsid || '').trim().toLowerCase();
+  return CURATED_VARIANT_PROFILES[clean] || null;
+}
+
+export async function lookupGeneLive(rawQuery) {
+  const query = String(rawQuery || '').trim();
+  if (!query) throw new Error('Enter a human gene symbol (e.g., BRCA1, HBB, C11orf96) or trait keyword.');
+
+  const cacheKey = `gene:${query.toLowerCase()}`;
+  if (CACHE.has(cacheKey)) return CACHE.get(cacheKey);
+
+  let mygeneHit = null;
+  let ensemblGene = null;
+  let clinvarCounts = null;
+  let liveSources = [];
+  let warnings = [];
+
+  // 1. Resolve via MyGene.info (handles lowercase, mixed-case, or keyword search)
+  try {
+    const mygeneUrl = `https://mygene.info/v3/query?q=${encodeURIComponent(
+      query
+    )}&species=human&fields=symbol,name,summary,genomic_pos,type_of_gene,pathway.kegg,MIM,ensembl.gene&size=5`;
+    const mg = await fetchJsonWithTimeout(mygeneUrl, 6000);
+    if (Array.isArray(mg?.hits) && mg.hits.length > 0) {
+      // Prefer exact case-insensitive symbol match if present
+      const exact = mg.hits.find(
+        (h) => String(h.symbol || '').toLowerCase() === query.toLowerCase()
+      );
+      mygeneHit = exact || mg.hits[0];
+      liveSources.push('MyGene.info (NCBI RefSeq / KEGG)');
+    }
+  } catch (err) {
+    warnings.push(`MyGene live lookup timed out or unavailable (${err.message}).`);
+  }
+
+  const resolvedSymbol = mygeneHit?.symbol || query.toUpperCase();
+  const curatedFallback = findCuratedGene(resolvedSymbol) || findCuratedGene(query);
+
+  // 2. Fetch Ensembl GRCh38 gene + transcript exon architecture
+  try {
+    const ensUrl = `https://rest.ensembl.org/lookup/symbol/homo_sapiens/${encodeURIComponent(
+      resolvedSymbol
+    )}?expand=1;content-type=application/json`;
+    ensemblGene = await fetchJsonWithTimeout(ensUrl, 6000);
+    if (ensemblGene?.id) {
+      liveSources.push('Ensembl GRCh38 REST API');
+    }
+  } catch (err) {
+    // Retry by Ensembl ID if MyGene returned one
+    const ensIdRaw = mygeneHit?.ensembl;
+    const ensId = Array.isArray(ensIdRaw) ? ensIdRaw[0]?.gene : ensIdRaw?.gene;
+    if (ensId) {
+      try {
+        const ensByIdUrl = `https://rest.ensembl.org/lookup/id/${encodeURIComponent(
+          ensId
+        )}?expand=1;content-type=application/json`;
+        ensemblGene = await fetchJsonWithTimeout(ensByIdUrl, 6000);
+        if (ensemblGene?.id) liveSources.push('Ensembl GRCh38 REST API');
+      } catch {
+        warnings.push(`Ensembl structure lookup unavailable (${err.message}).`);
+      }
+    } else {
+      warnings.push(`Ensembl structure lookup unavailable (${err.message}).`);
+    }
+  }
+
+  // 3. Fetch live ClinVar epistemic breakdown counts via MyVariant.info
+  try {
+    const sym = ensemblGene?.display_name || resolvedSymbol;
+    const base = 'https://myvariant.info/v1/query?q=';
+    const queries = [
+      `clinvar.gene.symbol:${encodeURIComponent(sym)}%20AND%20clinvar.rcv.clinical_significance:%22Uncertain%20significance%22&size=0`,
+      `clinvar.gene.symbol:${encodeURIComponent(sym)}%20AND%20clinvar.rcv.clinical_significance:Pathogenic&size=0`,
+      `clinvar.gene.symbol:${encodeURIComponent(sym)}%20AND%20clinvar.rcv.clinical_significance:Benign&size=0`,
+      `clinvar.gene.symbol:${encodeURIComponent(sym)}%20AND%20clinvar.rcv.clinical_significance:Conflicting&size=0`,
+    ];
+    const [vusRes, pathRes, benRes, confRes] = await Promise.all(
+      queries.map((q) => fetchJsonWithTimeout(base + q, 6000))
+    );
+    clinvarCounts = {
+      vus: vusRes?.total || 0,
+      pathogenic: pathRes?.total || 0,
+      benign: benRes?.total || 0,
+      conflicting: confRes?.total || 0,
+    };
+    liveSources.push('MyVariant.info (NCBI ClinVar live counts)');
+  } catch (err) {
+    if (curatedFallback?.fallbackClinvarCounts) {
+      clinvarCounts = curatedFallback.fallbackClinvarCounts;
+    }
+    warnings.push(`ClinVar live count aggregation unavailable (${err.message}).`);
+  }
+
+  if (!mygeneHit && !ensemblGene && !curatedFallback) {
+    throw new Error(
+      `No human gene found matching "${query}". Try a valid HGNC symbol (BRCA1, HBB, FOXP2, C11orf96, TMEM254).`
+    );
+  }
+
+  // Extract canonical transcript exons from Ensembl
+  let canonicalExons = [];
+  let transcriptCount = 0;
+  let canonicalLengthBp = null;
+  if (Array.isArray(ensemblGene?.Transcript)) {
+    transcriptCount = ensemblGene.Transcript.length;
+    const canonicalId = String(ensemblGene.canonical_transcript || '').split('.')[0];
+    const canonicalTx =
+      ensemblGene.Transcript.find((t) => t.id === canonicalId || t.is_canonical === 1) ||
+      ensemblGene.Transcript[0];
+    if (canonicalTx && Array.isArray(canonicalTx.Exon)) {
+      canonicalExons = canonicalTx.Exon.map((ex, i) => ({
+        id: ex.id,
+        rank: i + 1,
+        start: ex.start,
+        end: ex.end,
+        length: ex.end - ex.start + 1,
+      }));
+      canonicalLengthBp = canonicalTx.length || null;
+    }
+  }
+
+  const finalCounts = clinvarCounts || curatedFallback?.fallbackClinvarCounts || {
+    pathogenic: 0,
+    benign: 0,
+    conflicting: 0,
+    vus: 0,
+  };
+
+  const classification = classifyGeneEpistemic({
+    mygeneHit,
+    ensemblGene,
+    clinvarCounts: finalCounts,
+    curatedFallback,
+  });
+
+  const genomicPos = Array.isArray(mygeneHit?.genomic_pos)
+    ? mygeneHit.genomic_pos[0]
+    : mygeneHit?.genomic_pos;
+
+  const pathwaysRaw = mygeneHit?.pathway?.kegg;
+  const pathways = Array.isArray(pathwaysRaw)
+    ? pathwaysRaw.slice(0, 6).map((p) => p.name).filter(Boolean)
+    : pathwaysRaw?.name
+    ? [pathwaysRaw.name]
+    : [];
+
+  const result = {
+    kind: 'gene',
+    symbol: ensemblGene?.display_name || mygeneHit?.symbol || curatedFallback?.symbol || resolvedSymbol,
+    name: mygeneHit?.name || ensemblGene?.description || curatedFallback?.name || 'Human locus',
+    ensemblId: ensemblGene?.id || curatedFallback?.ensemblId || null,
+    chromosome: ensemblGene?.seq_region_name || genomicPos?.chr || curatedFallback?.chromosome || '?',
+    start: ensemblGene?.start || genomicPos?.start || curatedFallback?.start || null,
+    end: ensemblGene?.end || genomicPos?.end || curatedFallback?.end || null,
+    strand: ensemblGene?.strand ?? genomicPos?.strand ?? curatedFallback?.strand ?? 1,
+    biotype: ensemblGene?.biotype || mygeneHit?.type_of_gene || curatedFallback?.biotype || 'unknown',
+    summary: mygeneHit?.summary || null,
+    pathways,
+    transcriptCount,
+    canonicalLengthBp,
+    canonicalExons,
+    clinvarCounts: finalCounts,
+    tier: classification.tier,
+    epistemicSummary: classification.epistemicSummary,
+    curatedFallback,
+    liveSources,
+    isLive: liveSources.length > 0,
+    warnings,
+  };
+
+  CACHE.set(cacheKey, result);
+  return result;
+}
+
+export async function lookupVariantLive(rawRsid) {
+  const cleanRsid = String(rawRsid || '').trim().toLowerCase();
+  if (!/^rs\d+$/.test(cleanRsid)) {
+    throw new Error('Enter a valid dbSNP rsID starting with "rs" (e.g., rs334, rs4988235, rs1333049, rs587781623).');
+  }
+
+  const cacheKey = `variant:${cleanRsid}`;
+  if (CACHE.has(cacheKey)) return CACHE.get(cacheKey);
+
+  const curatedFallback = findCuratedVariant(cleanRsid);
+  let ensemblVar = null;
+  let myvariantData = null;
+  const liveSources = [];
+  const warnings = [];
+
+  const [ensRes, mvRes] = await Promise.allSettled([
+    fetchJsonWithTimeout(
+      `https://rest.ensembl.org/variation/human/${encodeURIComponent(
+        cleanRsid
+      )}?phenotypes=1;content-type=application/json`,
+      6000
+    ),
+    fetchJsonWithTimeout(
+      `https://myvariant.info/v1/query?q=dbsnp.rsid:${encodeURIComponent(
+        cleanRsid
+      )}&fields=clinvar.rcv,dbsnp.rsid,dbsnp.gene,cadd.phred,cadd.consequence,gnomad_exome.af.af,gwascatalog&size=10`,
+      6000
+    ),
+  ]);
+
+  if (ensRes.status === 'fulfilled' && ensRes.value?.name) {
+    ensemblVar = ensRes.value;
+    liveSources.push('Ensembl Variation + GWAS Catalog API');
+  } else {
+    warnings.push('Ensembl Variation API unavailable or rsID not mapped in GRCh38.');
+  }
+
+  if (mvRes.status === 'fulfilled' && Array.isArray(mvRes.value?.hits)) {
+    myvariantData = mvRes.value;
+    if (mvRes.value.hits.length > 0) {
+      liveSources.push('MyVariant.info (ClinVar, gnomAD, CADD)');
+    }
+  } else {
+    warnings.push('MyVariant ClinVar/gnomAD API unavailable.');
+  }
+
+  if (!ensemblVar && (!myvariantData || myvariantData.hits?.length === 0) && !curatedFallback) {
+    throw new Error(
+      `No variant records returned for "${cleanRsid}". Verify the rsID or test one of the presets (rs334, rs4988235, rs1333049, rs587781737, rs587781623).`
+    );
+  }
+
+  const classified = classifyVariantEvidence({ ensemblVar, myvariantData, curatedFallback });
+  const primaryMapping = Array.isArray(ensemblVar?.mappings) ? ensemblVar.mappings[0] : null;
+
+  const result = {
+    kind: 'variant',
+    rsid: ensemblVar?.name || cleanRsid,
+    chromosome: primaryMapping?.seq_region_name || curatedFallback?.chromosome || '?',
+    positionGrch38: primaryMapping?.start || curatedFallback?.positionGrch38 || null,
+    alleles: primaryMapping?.allele_string || curatedFallback?.alleles || 'N/A',
+    geneSymbol: classified.geneSymbol,
+    consequence: classified.consequences[0] || curatedFallback?.consequence || 'unclassified_variant',
+    allConsequences: classified.consequences,
+    tier: classified.tier,
+    rationale: classified.rationale,
+    reviewStars: classified.reviewStars || curatedFallback?.reviewStars || 0,
+    reviewStatusLabel:
+      classified.entries[0]?.reviewStatus ||
+      curatedFallback?.reviewStatusLabel ||
+      'No ClinVar assertion criteria',
+    clinvarEntries: classified.entries,
+    clinvarSignificances:
+      classified.clinvarSignificances.length > 0
+        ? classified.clinvarSignificances
+        : curatedFallback?.clinicalSignificance || [],
+    gnomadAf: classified.gnomadAf,
+    maxCadd: classified.maxCadd,
+    gwasPhenotypes:
+      classified.gwasPhenotypes.length > 0
+        ? classified.gwasPhenotypes
+        : curatedFallback?.phenotypes || [],
+    allPhenotypesCount: classified.allPhenotypesCount || curatedFallback?.phenotypes?.length || 0,
+    curatedFallback,
+    liveSources,
+    isLive: liveSources.length > 0,
+    warnings,
+  };
+
+  CACHE.set(cacheKey, result);
+  return result;
+}

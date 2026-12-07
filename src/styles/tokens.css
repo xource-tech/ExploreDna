@@ -1,0 +1,43 @@
+:root {
+  /* Archival Vellum & Natural History Monograph Palette */
+  --bg-canvas: #f6f3ec;
+  --bg-sheet: #fcfbf7;
+  --bg-recessed: #ece7dc;
+  --bg-ink-hover: rgba(23, 26, 30, 0.045);
+
+  --ink-primary: #171a1e;
+  --ink-secondary: #49515c;
+  --ink-muted: #6b727d;
+
+  --rule-hairline: rgba(23, 26, 30, 0.12);
+  --rule-strong: rgba(23, 26, 30, 0.24);
+
+  /* Strict 4-Tier Epistemic Spectrum */
+  --tier-verified: #156e56;
+  --tier-verified-tint: #e2f2ec;
+  --tier-correlated: #1c5d99;
+  --tier-correlated-tint: #e5eff9;
+  --tier-debated: #a86410;
+  --tier-debated-tint: #faf0df;
+  --tier-unknown: #9a3f2a;
+  --tier-unknown-tint: #f2e9e6;
+
+  /* Nucleotide Base Ink Palette */
+  --base-a: #156e56;
+  --base-t: #9a3f2a;
+  --base-c: #1c5d99;
+  --base-g: #a86410;
+
+  /* Typography */
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Spacing & Geometry */
+  --max-width: 1280px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sheet: 0 1px 2px rgba(23, 26, 30, 0.04), 0 8px 24px rgba(23, 26, 30, 0.04);
+  --transition-fast: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
