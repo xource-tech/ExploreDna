@@ -296,11 +296,16 @@ export default function ExpeditionView({
                         title={hs.title}
                       >
                         <span className="hotspot-num">{idx + 1}</span>
-                        {(isActive || xrayMode) && (
+                        {isActive && (
                           <span className="hotspot-tag" style={{ borderColor: tierColor }}>
                             {xrayMode
                               ? `Tier ${EPISTEMIC_TIERS[hs.tier].tierNumber}: ${hs.title}`
                               : hs.title}
+                          </span>
+                        )}
+                        {!isActive && xrayMode && (
+                          <span className="hotspot-tag is-compact" style={{ borderColor: tierColor }}>
+                            T{EPISTEMIC_TIERS[hs.tier].tierNumber}
                           </span>
                         )}
                       </button>
