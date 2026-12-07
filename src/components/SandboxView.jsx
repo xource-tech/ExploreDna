@@ -146,6 +146,39 @@ export default function SandboxView({
         </button>
       </div>
 
+      {/* 4-Stage Visual Central Dogma Pipeline Bar */}
+      <div className="dogma-pipeline-bar" role="status" aria-label="Central Dogma Visual Pipeline">
+        <div className={`dogma-stage ${sim.transcriptionRate > 25 ? 'is-ok' : 'is-warn'}`}>
+          <span className="mono dogma-step-kicker">1. DNA &amp; Chromatin</span>
+          <strong>{sim.transcriptionRate}% RNA Transcription</strong>
+        </div>
+        <span className="dogma-arrow" aria-hidden="true">➔</span>
+        <div className={`dogma-stage ${sim.spliceIntact ? 'is-ok' : 'is-warn'}`}>
+          <span className="mono dogma-step-kicker">2. Spliceosome (GT…AG)</span>
+          <strong>{sim.spliceIntact ? 'Intron Cleanly Excised' : 'Splice Border Disrupted'}</strong>
+        </div>
+        <span className="dogma-arrow" aria-hidden="true">➔</span>
+        <div className={`dogma-stage ${sim.hasPrematureStop ? 'is-warn' : 'is-ok'}`}>
+          <span className="mono dogma-step-kicker">3. Ribosome Codons</span>
+          <strong>
+            {sim.hasPrematureStop
+              ? `Premature Stop (${sim.mutPeptide.length} aa)`
+              : `${sim.mutPeptide.length} aa (${sim.aaChangedCount} diff)`}
+          </strong>
+        </div>
+        <span className="dogma-arrow" aria-hidden="true">➔</span>
+        <div className={`dogma-stage ${sim.tier === 'verified' ? 'is-ok' : 'is-unknown'}`}>
+          <span className="mono dogma-step-kicker">4. Epistemic Certainty</span>
+          <strong>
+            {sim.tier === 'verified'
+              ? 'Tier 1 · Mechanistically Verified'
+              : sim.tier === 'debated'
+              ? 'Tier 3 · Unconfirmed Intron'
+              : 'Tier 4 · Unknown / VUS Cliff'}
+          </strong>
+        </div>
+      </div>
+
       {/* 6 Guided Experiments */}
       <div style={{ marginBottom: '18px' }}>
         <div className="editorial-kicker">One-Click Guided Experiments (Verified Truth vs. VUS Uncertainty)</div>

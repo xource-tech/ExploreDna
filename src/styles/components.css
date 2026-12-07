@@ -1343,6 +1343,460 @@
   gap: 10px;
 }
 
+/* Explored Counter Pill & Context Banner */
+.explored-pill {
+  font-size: 0.74rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--tier-verified-tint);
+  color: var(--tier-verified);
+  font-weight: 600;
+}
+
+.expedition-context-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--bg-sheet);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sheet);
+}
+
+.context-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.context-banner-thumb {
+  width: 68px;
+  height: 38px;
+  object-fit: cover;
+  border-radius: 5px;
+  border: 1px solid var(--rule-strong);
+  background: #0c161c;
+}
+
+/* Zoom Trail & Constellation Map */
+.expedition-trail-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.trail-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.trail-crumb-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trail-sep {
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+}
+
+.trail-crumb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-sheet);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  transition: all var(--transition-fast);
+}
+
+.trail-crumb-btn:hover {
+  border-color: var(--rule-strong);
+  color: var(--ink-primary);
+}
+
+.trail-crumb-btn.is-current {
+  background: var(--ink-primary);
+  border-color: var(--ink-primary);
+  color: var(--bg-sheet);
+  font-weight: 600;
+}
+
+.expedition-map-drawer {
+  margin-bottom: 18px;
+}
+
+.map-constellation-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.map-node-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-canvas);
+  text-align: left;
+  transition: all var(--transition-fast);
+}
+
+.map-node-card:hover {
+  border-color: var(--rule-strong);
+  background: var(--bg-sheet);
+}
+
+.map-node-card.is-current {
+  border-color: var(--ink-primary);
+  box-shadow: 0 0 0 1px var(--ink-primary);
+  background: var(--bg-sheet);
+}
+
+.map-node-thumb {
+  width: 84px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 5px;
+  flex-shrink: 0;
+  background: #0c161c;
+}
+
+.map-node-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Illustrated Pan/Zoom Viewport & Hotspots */
+.stage-optical-frame {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: #0b1217;
+  border: 1px solid rgba(23, 26, 30, 0.32);
+  box-shadow: 0 14px 34px rgba(11, 18, 23, 0.16);
+  display: flex;
+  flex-direction: column;
+}
+
+.stage-bezel-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #0e1920;
+  border-bottom: 1px solid rgba(245, 242, 234, 0.12);
+}
+
+.artwork-stage-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #0c161c;
+}
+
+.stage-bezel-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 8px 14px;
+  background: #0e1920;
+  border-top: 1px solid rgba(245, 242, 234, 0.12);
+  color: rgba(245, 242, 234, 0.92);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.stage-bezel-bottom.is-hint {
+  color: rgba(245, 242, 234, 0.72);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+}
+
+.stage-bezel-bottom span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage-bezel-bottom i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.artwork-camera-layer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.artwork-plate-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hotspot-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  z-index: 4;
+}
+
+.hotspot-pin.is-tag-left {
+  flex-direction: row-reverse;
+}
+
+.hotspot-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #fcfbf7;
+  border: 2px solid #fcfbf7;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  transition: transform var(--transition-fast);
+}
+
+.hotspot-pin:hover .hotspot-num,
+.hotspot-pin.is-active .hotspot-num {
+  transform: scale(1.18);
+}
+
+.hotspot-pin--verified .hotspot-num {
+  background: #156e56;
+}
+
+.hotspot-pin--correlated .hotspot-num {
+  background: #1c5d99;
+}
+
+.hotspot-pin--debated .hotspot-num {
+  background: #a86410;
+}
+
+.hotspot-pin--unknown .hotspot-num {
+  background: #9a3f2a;
+}
+
+.hotspot-tag {
+  background: rgba(11, 18, 23, 0.88);
+  color: #f5f2ea;
+  border: 1px solid rgba(245, 242, 234, 0.25);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.canvas-zoom-portal {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  border: 1px solid rgba(245, 242, 234, 0.36);
+  background: rgba(11, 18, 23, 0.84);
+  color: #f5f2ea;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  transition: background var(--transition-fast), transform var(--transition-fast);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.canvas-zoom-portal:hover {
+  background: #156e56;
+  border-color: #22b58b;
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+/* Step-by-Step Visual Guide Pills & Diagrams */
+.step-pills-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.step-pill-btn {
+  border: 1px solid var(--rule-hairline);
+  background: var(--bg-canvas);
+  color: var(--ink-secondary);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: all var(--transition-fast);
+}
+
+.step-pill-btn:hover {
+  border-color: var(--rule-strong);
+  color: var(--ink-primary);
+}
+
+.step-pill-btn.is-active {
+  background: var(--ink-primary);
+  color: var(--bg-sheet);
+  border-color: var(--ink-primary);
+}
+
+.step-diagram-card {
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(23, 26, 30, 0.16);
+}
+
+.step-diagram-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Branch Portal Cards */
+.branches-section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule-hairline);
+}
+
+.branches-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.branch-portal-card {
+  text-align: left;
+  background: var(--bg-sheet);
+  border: 1px solid var(--rule-hairline);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sheet);
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+
+.branch-portal-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--ink-primary);
+}
+
+.branch-thumb-img {
+  width: 100%;
+  height: 132px;
+  object-fit: cover;
+  display: block;
+  background: #0c161c;
+}
+
+.branch-card-body {
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.branch-cta-link {
+  margin-top: auto;
+  padding-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--tier-verified);
+}
+
+/* 4-Stage Visual Central Dogma Pipeline Bar in Mutation Lab */
+.dogma-pipeline-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-sheet);
+  border: 1px solid var(--rule-hairline);
+  box-shadow: var(--shadow-sheet);
+  overflow-x: auto;
+}
+
+.dogma-stage {
+  flex: 1 1 180px;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.84rem;
+}
+
+.dogma-stage.is-ok {
+  background: var(--tier-verified-tint);
+  color: var(--tier-verified);
+}
+
+.dogma-stage.is-warn,
+.dogma-stage.is-unknown {
+  background: var(--tier-unknown-tint);
+  color: var(--tier-unknown);
+}
+
+.dogma-step-kicker {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  opacity: 0.82;
+}
+
+.dogma-arrow {
+  color: var(--ink-muted);
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
 .site-footer {
   border-top: 1px solid var(--rule-hairline);
   padding: 20px 0 32px;
@@ -1364,7 +1818,9 @@
   .loop-grid,
   .sandbox-workspace,
   .inspector-result-grid,
-  .story-stage-grid {
+  .story-stage-grid,
+  .branches-grid,
+  .map-constellation-grid {
     grid-template-columns: 1fr;
   }
 
@@ -1393,6 +1849,15 @@
   .experiments-grid,
   .story-stepper-bar {
     grid-template-columns: 1fr;
+  }
+
+  .dogma-pipeline-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dogma-arrow {
+    display: none;
   }
 
   .karyotype-grid {

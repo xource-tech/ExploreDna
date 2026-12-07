@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { EXPEDITION_NODES } from './data/expeditionNodes.js';
 import Masthead from './components/Masthead.jsx';
 import EpistemicOverviewRibbon from './components/EpistemicOverviewRibbon.jsx';
-import StoryJourneyView from './components/StoryJourneyView.jsx';
+import ExpeditionView from './components/ExpeditionView.jsx';
 import AtlasView from './components/AtlasView.jsx';
 import SandboxView from './components/SandboxView.jsx';
 import InspectorView from './components/InspectorView.jsx';
@@ -10,10 +11,24 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('story');
   const [depthLens, setDepthLens] = useState('intuition');
 
-  // Deep-linking context across the 4 pillars
+  // Shared Expedition state across all views
+  const [expeditionNodeId, setExpeditionNodeId] = useState('cell-root');
+  const [visitedNodeIds, setVisitedNodeIds] = useState(() => new Set(['cell-root']));
+
+  // Deep-linking context across tools
   const [atlasLink, setAtlasLink] = useState({ locusId: null, key: 0 });
   const [sandboxLink, setSandboxLink] = useState({ templateId: null, customSeq: null, key: 0 });
   const [inspectorLink, setInspectorLink] = useState({ request: null, key: 0 });
+
+  function handleSelectExpeditionNode(nodeId) {
+    setExpeditionNodeId(nodeId);
+    setVisitedNodeIds((prev) => {
+      if (prev.has(nodeId)) return prev;
+      const next = new Set(prev);
+      next.add(nodeId);
+      return next;
+    });
+  }
 
   function handleNavigateExample(action) {
     if (!action) return;
@@ -53,7 +68,16 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function handleLaunchTabFromExpedition(tabId, templateId) {
+    if (tabId === 'sandbox') {
+      handleOpenSandboxFromAtlas(templateId || 'hbb');
+    } else {
+      handleSelectTab(tabId);
+    }
+  }
+
   const showOverviewRibbon = activeTab === 'atlas' || activeTab === 'inspector';
+  const currentExpeditionNode = EXPEDITION_NODES[expeditionNodeId] || EXPEDITION_NODES['cell-root'];
 
   return (
     <div className="app-shell">
@@ -62,6 +86,7 @@ export default function App() {
         onChangeTab={handleSelectTab}
         depthLens={depthLens}
         onChangeDepthLens={setDepthLens}
+        exploredCount={visitedNodeIds.size}
       />
 
       {showOverviewRibbon && (
@@ -73,11 +98,41 @@ export default function App() {
 
       <main className="workspace-main">
         <div className="container">
+          {/* Cohesive Visual Context Banner connecting Labs & Inspector back to the active Expedition World */}
+          {activeTab !== 'story' && (
+            <div className="expedition-context-banner">
+              <div className="context-banner-left">
+                <img
+                  src={currentExpeditionNode.illustration}
+                  alt={currentExpeditionNode.title}
+                  className="context-banner-thumb"
+                />
+                <div>
+                  <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+                    Expedition Context · {currentExpeditionNode.scaleBadge}
+                  </div>
+                  <strong style={{ fontSize: '0.94rem' }}>{currentExpeditionNode.title}</strong>
+                </div>
+              </div>
+              <button
+                id="back-to-expedition-btn"
+                type="button"
+                className="btn-secondary"
+                onClick={() => handleSelectTab('story')}
+              >
+                ← Zoom Back to Visual Expedition
+              </button>
+            </div>
+          )}
+
           {activeTab === 'story' && (
-            <StoryJourneyView
+            <ExpeditionView
               depthLens={depthLens}
-              onNavigateTab={handleSelectTab}
-              onOpenInspectorPreset={(mode, query) =>
+              activeNodeId={expeditionNodeId}
+              visitedNodeIds={visitedNodeIds}
+              onSelectNode={handleSelectExpeditionNode}
+              onLaunchTab={handleLaunchTabFromExpedition}
+              onLaunchInspector={(mode, query) =>
                 handleOpenInspectorFromAtlas({ mode, query })
               }
             />

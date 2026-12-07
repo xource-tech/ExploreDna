@@ -1,13 +1,19 @@
 import { DEPTH_LENSES } from '../data/epistemicTiers.js';
 
 const PILLARS = [
-  { id: 'story', index: '01', label: 'Interactive 3D Story' },
+  { id: 'story', index: '01', label: 'Visual Expedition' },
   { id: 'sandbox', index: '02', label: '3D Mutation Lab' },
-  { id: 'atlas', index: '03', label: 'Full Genome Atlas' },
-  { id: 'inspector', index: '04', label: 'Live Gene & Variant Inspector' },
+  { id: 'atlas', index: '03', label: '24-Chr & Loci Atlas' },
+  { id: 'inspector', index: '04', label: 'Live Genome Search' },
 ];
 
-export default function Masthead({ activeTab, onChangeTab, depthLens, onChangeDepthLens }) {
+export default function Masthead({
+  activeTab,
+  onChangeTab,
+  depthLens,
+  onChangeDepthLens,
+  exploredCount = 1,
+}) {
   const currentLens = DEPTH_LENSES.find((l) => l.id === depthLens) || DEPTH_LENSES[0];
 
   return (
@@ -15,10 +21,10 @@ export default function Masthead({ activeTab, onChangeTab, depthLens, onChangeDe
       <div className="masthead-inner">
         <div className="masthead-top">
           <div className="brand-block">
-            <span className="brand-kicker">ExploreDna · Epistemic Field Guide to Human Genomics</span>
+            <span className="brand-kicker">ExploreDna · Interactive Genomic Expedition</span>
             <h1 className="brand-title">Human DNA: The Verified Map &amp; The Uncharted Frontier</h1>
             <p className="brand-subtitle">
-              Separating everything causally verified in modern biology from statistical correlations, active debates, and the sequenced unknown.
+              Zoom through living cells down to single nucleotides—combining illustrated molecular maps, interactive 3D models, and live genomic data.
             </p>
           </div>
 
@@ -58,9 +64,14 @@ export default function Masthead({ activeTab, onChangeTab, depthLens, onChangeDe
               </button>
             ))}
           </div>
-          <span className="lens-active-summary">
-            Active lens: <strong>{currentLens.label}</strong> — {currentLens.description}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <span className="explored-pill mono" title="Expedition worlds explored">
+              {exploredCount} / 6 Worlds Explored
+            </span>
+            <span className="lens-active-summary">
+              Lens: <strong>{currentLens.label}</strong>
+            </span>
+          </div>
         </nav>
       </div>
     </header>
