@@ -8,8 +8,12 @@ export default function SandboxView({
   depthLens,
   initialTemplateId,
   customSequenceInput,
+  xrayMode: syncedXrayMode,
+  onToggleXray,
 }) {
-  const [xrayMode, setXrayMode] = useState(false);
+  const [localXrayMode, setLocalXrayMode] = useState(false);
+  const xrayMode = typeof syncedXrayMode === 'boolean' ? syncedXrayMode : localXrayMode;
+  const toggleXray = onToggleXray || (() => setLocalXrayMode((v) => !v));
   const hasCustom = Boolean(customSequenceInput && customSequenceInput.length >= 9);
   const resolvedInitTplId = hasCustom
     ? 'custom'
@@ -467,7 +471,7 @@ export default function SandboxView({
             scaleBadge={simple ? `${template.geneSymbol} · 3D DNA Spiral & Protein Chain` : `0.34 nm · ${template.geneSymbol} 3D Helix & Protein`}
             hintText="Drag to orbit · Click any 3D glowing base rung in Part 1 to edit"
             xrayMode={xrayMode}
-            onToggleXray={() => setXrayMode((v) => !v)}
+            onToggleXray={toggleXray}
             depthLens={depthLens}
             sceneProps={{
               sequence: sim.mutExon1,

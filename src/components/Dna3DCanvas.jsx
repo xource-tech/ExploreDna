@@ -21,6 +21,9 @@ export default function Dna3DCanvas({
   onSelectTarget,
   depthLens = 'intuition',
   height = 380,
+  fullBleed = false,
+  cameraZoomBoost = 1,
+  centerBias = { x: 0, y: 0 },
 }) {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
@@ -33,10 +36,26 @@ export default function Dna3DCanvas({
   const projectedTargetsRef = useRef([]);
   const timeRef = useRef(0);
 
-  const latestPropsRef = useRef({ scene, xrayMode, sceneProps, autoOrbit });
+  const latestPropsRef = useRef({
+    scene,
+    xrayMode,
+    sceneProps,
+    autoOrbit,
+    cameraZoomBoost,
+    centerBias,
+    fullBleed,
+  });
   useEffect(() => {
-    latestPropsRef.current = { scene, xrayMode, sceneProps, autoOrbit };
-  }, [scene, xrayMode, sceneProps, autoOrbit]);
+    latestPropsRef.current = {
+      scene,
+      xrayMode,
+      sceneProps,
+      autoOrbit,
+      cameraZoomBoost,
+      centerBias,
+      fullBleed,
+    };
+  }, [scene, xrayMode, sceneProps, autoOrbit, cameraZoomBoost, centerBias, fullBleed]);
 
   useEffect(() => {
     if (scene === 'karyotype3d') {
@@ -84,6 +103,8 @@ export default function Dna3DCanvas({
         xrayMode: curXray,
         sceneProps: curProps,
         autoOrbit: curAuto,
+        cameraZoomBoost: curZoomBoost,
+        centerBias: curBias,
       } = latestPropsRef.current;
 
       if (curAuto && !dragRef.current.active) {
@@ -109,12 +130,21 @@ export default function Dna3DCanvas({
       if (ctx) {
         ctx.clearRect(0, 0, width, cssHeight);
 
-        const cam = cameraRef.current;
+        const baseCam = cameraRef.current;
+        const cam = { ...baseCam, zoom: baseCam.zoom * (curZoomBoost || 1) };
+        const biasX = width * (curBias?.x || 0);
+        const biasY = cssHeight * (curBias?.y || 0);
+        const projectBiased = (pt) => {
+          const pr = projectPoint3D(pt, cam, width, cssHeight);
+          if (!pr.visible) return pr;
+          return { ...pr, x: pr.x + biasX, y: pr.y + biasY };
+        };
+
         const drawQueue = [];
 
         for (const line of geom.lines) {
-          const a = projectPoint3D(line.p1, cam, width, cssHeight);
-          const b = projectPoint3D(line.p2, cam, width, cssHeight);
+          const a = projectBiased(line.p1);
+          const b = projectBiased(line.p2);
           if (!a.visible || !b.visible) continue;
           const midZ = (a.z + b.z) * 0.5;
           drawQueue.push({
@@ -129,7 +159,7 @@ export default function Dna3DCanvas({
         }
 
         for (const sph of geom.spheres) {
-          const p = projectPoint3D(sph.pos, cam, width, cssHeight);
+          const p = projectBiased(sph.pos);
           if (!p.visible) continue;
           const isFront = p.z <= cam.fov + 8;
           drawQueue.push({
@@ -208,7 +238,7 @@ export default function Dna3DCanvas({
             }
 
             if (badge && p.scale > 0.72) {
-              ctx.fillStyle = '#FCFBF7';
+              ctx.fillStyle = '#F0F7FA';
               ctx.font = '700 10px "JetBrains Mono", monospace';
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
@@ -239,20 +269,21 @@ export default function Dna3DCanvas({
         for (const lc of labelCandidates) {
           const textW = ctx.measureText(lc.label).width;
           const halfW = textW * 0.5;
-          const clampedX = Math.max(halfW + 8, Math.min(width - halfW - 8, lc.x));
+          const rightPad = latestPropsRef.current.fullBleed && width < 600 ? 64 : 8;
+          const clampedX = Math.max(halfW + 8, Math.min(width - halfW - rightPad, lc.x));
           if (lc.y < 14 || lc.y > cssHeight - 8) continue;
           const box = [clampedX - halfW - 4, lc.y - 11, clampedX + halfW + 4, lc.y + 4];
           if (overlapsAny(box)) continue;
           placedBoxes.push(box);
-          ctx.fillStyle = 'rgba(11, 18, 23, 0.72)';
+          ctx.fillStyle = 'rgba(6, 12, 17, 0.78)';
           ctx.fillRect(clampedX - halfW - 3, lc.y - 10, textW + 6, 13);
-          ctx.fillStyle = `rgba(245, 242, 234, ${Math.max(0.88, lc.alpha)})`;
+          ctx.fillStyle = `rgba(240, 247, 250, ${Math.max(0.88, lc.alpha)})`;
           ctx.fillText(lc.label, clampedX, lc.y);
         }
         ctx.restore();
 
         projectedTargetsRef.current = geom.targets.map((tgt) => {
-          const proj = projectPoint3D(tgt.pos, cam, width, cssHeight);
+          const proj = projectBiased(tgt.pos);
           return { ...tgt, ...proj };
         });
       }
@@ -265,7 +296,7 @@ export default function Dna3DCanvas({
       cancelAnimationFrame(rafId);
       ro.disconnect();
     };
-  }, [height]);
+  }, [height, fullBleed]);
 
   function getPointerLocal(e) {
     const rect = canvasRef.current.getBoundingClientRect();
@@ -284,13 +315,22 @@ export default function Dna3DCanvas({
       lastY: e.clientY,
       moved: false,
     };
-    e.currentTarget.setPointerCapture(e.pointerId);
+    if (!(fullBleed && e.pointerType === 'touch')) {
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture is unavailable
+      }
+    }
   }
 
   function handlePointerMove(e) {
     if (dragRef.current.active) {
       const dx = e.clientX - dragRef.current.lastX;
       const dy = e.clientY - dragRef.current.lastY;
+      if (fullBleed && e.pointerType === 'touch' && Math.abs(dx) <= Math.abs(dy) * 1.25) {
+        return;
+      }
       if (Math.hypot(e.clientX - dragRef.current.startX, e.clientY - dragRef.current.startY) > 5) {
         dragRef.current.moved = true;
       }
@@ -329,6 +369,51 @@ export default function Dna3DCanvas({
   }
 
   const simple = depthLens === 'intuition';
+
+  if (fullBleed) {
+    return (
+      <div ref={containerRef} className="stage-3d-fullbleed">
+        <canvas
+          ref={canvasRef}
+          className="stage-3d-canvas"
+          style={{
+            cursor: hoveredTarget ? 'pointer' : 'grab',
+            touchAction: 'pan-y',
+          }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={() => {
+            dragRef.current.active = false;
+          }}
+          onPointerLeave={() => {
+            dragRef.current.active = false;
+            setHoveredTarget(null);
+          }}
+          role="img"
+          aria-label={`Interactive 3D biological scene: ${scaleBadge}`}
+        />
+
+        {hoveredTarget && (
+          <div className="stage-hover-card is-fullbleed" role="status">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
+              <span
+                style={{
+                  width: '9px',
+                  height: '9px',
+                  borderRadius: '50%',
+                  background: PALETTE_3D[hoveredTarget.tier] || PALETTE_3D.ivory,
+                  display: 'inline-block',
+                }}
+              />
+              <strong>{hoveredTarget.title}</strong>
+            </div>
+            <div style={{ fontSize: '0.78rem', opacity: 0.86 }}>{hoveredTarget.subtitle}</div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="stage-optical-frame">
@@ -429,7 +514,7 @@ export default function Dna3DCanvas({
           <span><i style={{ background: PALETTE_3D.verified }} /> {simple ? '3.2% Proven How It Works' : 'Tier 1 Verified (3.2%)'}</span>
           <span><i style={{ background: PALETTE_3D.correlated }} /> {simple ? '11.8% Study Link Only' : 'Tier 2 Correlated (11.8%)'}</span>
           <span><i style={{ background: PALETTE_3D.debated }} /> {simple ? '65% Scientists Debate' : 'Tier 3 Debated (65%)'}</span>
-          <span><i style={{ background: PALETTE_3D.unknown }} /> {simple ? '20% Mystery / Uncertain (VUS)' : 'Tier 4 Unknown / VUS (20%)'}</span>
+          <span><i style={{ background: PALETTE_3D.unknown }} /> {simple ? '20% Still a Mystery (47% of Tests Uncertain)' : 'Tier 4 Unknown / VUS (20%)'}</span>
         </div>
       ) : (
         <div className="stage-bezel-bottom is-hint">

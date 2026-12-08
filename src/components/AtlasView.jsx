@@ -365,20 +365,20 @@ export default function AtlasView({
           <div className="loop-grid">
             <div className="recessed-well">
               <svg viewBox="0 0 640 275" className="locus-track-svg" role="img" aria-label="Interactive 3D Chromatin Loop diagram">
-                <rect x="0" y="0" width="640" height="275" rx="8" fill="#FCFBF7" />
+                <rect x="0" y="0" width="640" height="275" rx="8" fill="#081118" />
                 {/* Linear DNA vs 3D looped curve */}
                 {loopCtcfIntact ? (
                   <>
                     {/* Cohesin ring */}
-                    <ellipse cx="320" cy="186" rx="44" ry="20" fill="none" stroke="#1C5D99" strokeWidth="5" strokeDasharray="6 4" />
-                    <text x="320" y="220" textAnchor="middle" fontSize="11" fill="#1C5D99" fontFamily="JetBrains Mono">
+                    <ellipse cx="320" cy="186" rx="44" ry="20" fill="none" stroke="#38BDF8" strokeWidth="5" strokeDasharray="6 4" />
+                    <text x="320" y="220" textAnchor="middle" fontSize="11" fill="#38BDF8" fontFamily="JetBrains Mono">
                       Cohesin Ring + Convergent CTCF Anchors
                     </text>
                     {/* Loop path bringing Enhancer near Promoter */}
                     <path
                       d="M 60 190 L 285 190 C 235 65, 405 65, 355 190 L 580 190"
                       fill="none"
-                      stroke="#49515C"
+                      stroke="#688294"
                       strokeWidth="5"
                       strokeLinecap="round"
                     />
@@ -387,9 +387,9 @@ export default function AtlasView({
                       cx="296"
                       cy="112"
                       r="18"
-                      fill={loopEnhancerH3K27ac ? '#156E56' : '#A86410'}
+                      fill={loopEnhancerH3K27ac ? '#2DD4BF' : '#F59E0B'}
                     />
-                    <text x="296" y="116" textAnchor="middle" fontSize="10" fill="#FFF" fontFamily="JetBrains Mono">
+                    <text x="296" y="116" textAnchor="middle" fontSize="10" fill="#061017" fontWeight="700" fontFamily="JetBrains Mono">
                       ZRS
                     </text>
                     {/* Promoter right next to it */}
@@ -399,39 +399,39 @@ export default function AtlasView({
                       width="48"
                       height="28"
                       rx="6"
-                      fill={loopPromoterMethylated ? '#9A3F2A' : '#171A1E'}
+                      fill={loopPromoterMethylated ? '#F26444' : '#1A3142'}
                     />
-                    <text x="356" y="116" textAnchor="middle" fontSize="10" fill="#FFF" fontFamily="JetBrains Mono">
+                    <text x="356" y="116" textAnchor="middle" fontSize="10" fill="#F0F7FA" fontWeight="700" fontFamily="JetBrains Mono">
                       SHH
                     </text>
                     {/* Active RNA Pol II bridge */}
                     {loopEnhancerH3K27ac && !loopPromoterMethylated && (
-                      <line x1="314" y1="112" x2="332" y2="112" stroke="#156E56" strokeWidth="4" />
+                      <line x1="314" y1="112" x2="332" y2="112" stroke="#2DD4BF" strokeWidth="4" />
                     )}
-                    <text x="320" y="54" textAnchor="middle" fontSize="12" fill="#171A1E" fontFamily="Plus Jakarta Sans" fontWeight="600">
+                    <text x="320" y="54" textAnchor="middle" fontSize="12" fill="#F0F7FA" fontFamily="Plus Jakarta Sans" fontWeight="600">
                       850 kb intervening DNA looped harmlessly overhead
                     </text>
                   </>
                 ) : (
                   <>
                     {/* Broken TAD: flat unlooped line */}
-                    <line x1="50" y1="150" x2="590" y2="150" stroke="#9A3F2A" strokeWidth="5" strokeDasharray="8 6" />
-                    <circle cx="150" cy="150" r="18" fill={loopEnhancerH3K27ac ? '#156E56' : '#A86410'} />
-                    <text x="150" y="154" textAnchor="middle" fontSize="10" fill="#FFF" fontFamily="JetBrains Mono">
+                    <line x1="50" y1="150" x2="590" y2="150" stroke="#F26444" strokeWidth="5" strokeDasharray="8 6" />
+                    <circle cx="150" cy="150" r="18" fill={loopEnhancerH3K27ac ? '#2DD4BF' : '#F59E0B'} />
+                    <text x="150" y="154" textAnchor="middle" fontSize="10" fill="#061017" fontWeight="700" fontFamily="JetBrains Mono">
                       ZRS
                     </text>
-                    <rect x="440" y="136" width="60" height="28" rx="6" fill={loopPromoterMethylated ? '#9A3F2A' : '#171A1E'} />
-                    <text x="470" y="154" textAnchor="middle" fontSize="10" fill="#FFF" fontFamily="JetBrains Mono">
+                    <rect x="440" y="136" width="60" height="28" rx="6" fill={loopPromoterMethylated ? '#F26444' : '#1A3142'} />
+                    <text x="470" y="154" textAnchor="middle" fontSize="10" fill="#F0F7FA" fontWeight="700" fontFamily="JetBrains Mono">
                       SHH
                     </text>
-                    <text x="320" y="96" textAnchor="middle" fontSize="13" fill="#9A3F2A" fontFamily="Plus Jakarta Sans" fontWeight="600">
+                    <text x="320" y="96" textAnchor="middle" fontSize="13" fill="#F26444" fontFamily="Plus Jakarta Sans" fontWeight="600">
                       1,000,000 bp separation — Enhancer cannot physically reach SHH!
                     </text>
                   </>
                 )}
 
                 {/* Output Status Footer inside SVG */}
-                <text x="24" y="252" fontSize="12" fill="#171A1E" fontFamily="JetBrains Mono" fontWeight="600">
+                <text x="24" y="252" fontSize="12" fill="#F0F7FA" fontFamily="JetBrains Mono" fontWeight="600">
                   Transcription Output: {loopOutputPct}% — {loopVerdict}
                 </text>
               </svg>
@@ -598,7 +598,7 @@ export default function AtlasView({
           <div className="recessed-well">
             <div className="editorial-kicker">Interactive Genomic Architecture Track (Click Any Feature)</div>
             <svg viewBox="0 0 800 118" className="locus-track-svg" role="img" aria-label={`Genomic track for ${selectedLocus.symbol}`}>
-              <line x1="16" y1="54" x2="784" y2="54" stroke="#49515C" strokeWidth="2.5" />
+              <line x1="16" y1="54" x2="784" y2="54" stroke="#688294" strokeWidth="2.5" />
               {selectedLocus.tracks.map((feat) => {
                 const px = 16 + (feat.x / 100) * 768;
                 const pw = Math.max(24, (feat.w / 100) * 768);
@@ -620,7 +620,7 @@ export default function AtlasView({
                       rx="5"
                       fill={fill}
                       opacity={isSelected ? '1' : '0.82'}
-                      stroke={isSelected ? '#171A1E' : 'none'}
+                      stroke={isSelected ? '#F0F7FA' : 'none'}
                       strokeWidth={isSelected ? '2.5' : '0'}
                     />
                     <text
@@ -629,7 +629,7 @@ export default function AtlasView({
                       textAnchor="middle"
                       fontSize="10.5"
                       fontFamily="JetBrains Mono"
-                      fill="#171A1E"
+                      fill="#F0F7FA"
                       fontWeight={isSelected ? '700' : '500'}
                     >
                       {feat.label.length > 26 ? `${feat.label.slice(0, 24)}…` : feat.label}

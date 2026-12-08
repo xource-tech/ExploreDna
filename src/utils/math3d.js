@@ -5,20 +5,20 @@
 import { complementBase } from './dnaEngine.js';
 
 export const PALETTE_3D = {
-  verified: '#22B58B',
-  correlated: '#4599E8',
-  debated: '#E59A38',
-  unknown: '#E06346',
-  ivory: '#F5F2EA',
-  muted: '#6E8591',
-  slate: '#3B6273',
+  verified: '#2DD4BF',
+  correlated: '#38BDF8',
+  debated: '#F59E0B',
+  unknown: '#F26444',
+  ivory: '#F0F7FA',
+  muted: '#688294',
+  slate: '#2B5366',
   bases: {
-    A: '#22B58B',
-    T: '#E06346',
-    U: '#E06346',
-    C: '#4599E8',
-    G: '#E59A38',
-    N: '#6E8591',
+    A: '#2DD4BF',
+    T: '#F26444',
+    U: '#F26444',
+    C: '#38BDF8',
+    G: '#F59E0B',
+    N: '#688294',
   },
 };
 
@@ -493,6 +493,7 @@ export function generateKaryotype3DGeometry({
   chromosomes = [],
   selectedChrId = '11',
   xrayMode = false,
+  t2tReveal = 1,
   time = 0,
 }) {
   const lines = [];
@@ -501,6 +502,7 @@ export function generateKaryotype3DGeometry({
   const count = chromosomes.length || 24;
   const ringRadius = 152;
   const maxBp = 248387328;
+  const reveal = Math.max(0, Math.min(1, t2tReveal));
 
   chromosomes.forEach((chr, idx) => {
     const angle = (idx / count) * Math.PI * 2 + time * 0.08;
@@ -511,6 +513,8 @@ export function generateKaryotype3DGeometry({
     const bottomY = totalH / 2;
     const centromereY = topY + totalH * chr.pArmRatio;
     const isSelected = chr.id === selectedChrId;
+    const isT2tNovel = chr.isAcrocentric || chr.id === 'Y' || chr.tiers.unknown >= 25;
+    const bandAlphaBoost = isT2tNovel ? 0.26 + reveal * 0.72 : 0.85;
 
     if (xrayMode) {
       // Segment rod into exact 4 epistemic tier proportions
@@ -529,14 +533,14 @@ export function generateKaryotype3DGeometry({
           p2: { x: cx - 2.5, y: curY + segH, z: cz },
           color: PALETTE_3D[seg.tier],
           width: isSelected ? 7 : 4.6,
-          alpha: isSelected ? 1 : 0.88,
+          alpha: isSelected ? 1 : seg.tier === 'unknown' ? 0.35 + reveal * 0.55 : 0.88,
         });
         lines.push({
           p1: { x: cx + 2.5, y: curY, z: cz },
           p2: { x: cx + 2.5, y: curY + segH, z: cz },
           color: PALETTE_3D[seg.tier],
           width: isSelected ? 7 : 4.6,
-          alpha: isSelected ? 1 : 0.88,
+          alpha: isSelected ? 1 : seg.tier === 'unknown' ? 0.35 + reveal * 0.55 : 0.88,
         });
         curY += segH;
       }
@@ -550,14 +554,14 @@ export function generateKaryotype3DGeometry({
           p2: { x: cx + offset, y: centromereY - 2, z: cz },
           color: pColor,
           width: isSelected ? 6.5 : 4.2,
-          alpha: isSelected ? 1 : 0.85,
+          alpha: isSelected ? 0.45 + reveal * 0.55 : chr.isAcrocentric ? bandAlphaBoost : 0.86,
         });
         lines.push({
           p1: { x: cx + offset, y: centromereY + 2, z: cz },
           p2: { x: cx + offset, y: bottomY, z: cz },
           color: qColor,
           width: isSelected ? 6.5 : 4.2,
-          alpha: isSelected ? 1 : 0.85,
+          alpha: isSelected ? 0.45 + reveal * 0.55 : chr.tiers.unknown > 25 ? bandAlphaBoost : 0.86,
         });
       });
     }
@@ -565,14 +569,14 @@ export function generateKaryotype3DGeometry({
     // Centromere marker + label anchor (front-row only unless selected)
     spheres.push({
       pos: { x: cx, y: centromereY, z: cz },
-      radius: isSelected ? 6.5 : 3.8,
-      color: isSelected ? PALETTE_3D.ivory : '#171A1E',
+      radius: isSelected ? 5.5 + reveal * 1.8 : 3.8,
+      color: isSelected ? PALETTE_3D.ivory : reveal > 0.7 && isT2tNovel ? PALETTE_3D.unknown : '#101F2C',
       ringColor: isSelected ? PALETTE_3D.ivory : null,
       label: `Chr ${chr.id}`,
       frontLabelOnly: !isSelected,
       badge: chr.tiers.unknown >= 28 && xrayMode ? `${chr.tiers.unknown}%?` : null,
       frontBadgeOnly: !isSelected,
-      glow: isSelected,
+      glow: isSelected || (reveal > 0.78 && isT2tNovel),
     });
 
     targets.push({
@@ -592,6 +596,7 @@ export function generateKaryotype3DGeometry({
 
 export function generateChromatinLoop3DGeometry({
   loopIntact = true,
+  foldProgress,
   enhancerActive = true,
   promoterMethylated = false,
   xrayMode = false,
@@ -602,45 +607,51 @@ export function generateChromatinLoop3DGeometry({
   const targets = [];
 
   const points = [];
+  const flatPoints = [];
   const steps = 48;
+  const f =
+    typeof foldProgress === 'number'
+      ? Math.max(0, Math.min(1, foldProgress))
+      : loopIntact
+      ? 1
+      : 0;
+  const compaction = promoterMethylated ? 0.68 : 1;
 
-  if (loopIntact) {
-    // 3D teardrop chromatin loop bringing Enhancer (left apex) into contact with Promoter (right apex)
-    for (let i = 0; i <= steps; i += 1) {
-      const t = i / steps;
-      let x;
-      let y;
-      let z;
-      if (t < 0.22) {
-        const u = t / 0.22;
-        x = -165 + u * 135;
-        y = 75;
-        z = Math.sin(u * Math.PI) * 18;
-      } else if (t <= 0.78) {
-        const u = (t - 0.22) / 0.56;
-        const theta = u * Math.PI * 1.85 - Math.PI * 0.42;
-        x = Math.sin(theta) * 68;
-        y = 75 - (1 - Math.cos(theta)) * 78;
-        z = Math.sin(u * Math.PI * 2) * 32;
-      } else {
-        const u = (t - 0.78) / 0.22;
-        x = 30 + u * 135;
-        y = 75;
-        z = -Math.sin(u * Math.PI) * 18;
-      }
-      points.push({ x, y, z });
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    // Extended unfolded fiber wave
+    const fx = (-168 + t * 336) * compaction;
+    const fy = Math.sin(t * Math.PI * 3 + time * 0.6) * 20;
+    const fz = Math.cos(t * Math.PI * 2) * 30;
+    flatPoints.push({ x: fx, y: fy, z: fz });
+
+    // Looped teardrop bringing Enhancer into contact with Promoter
+    let lx;
+    let ly;
+    let lz;
+    if (t < 0.22) {
+      const u = t / 0.22;
+      lx = -165 + u * 135;
+      ly = 75;
+      lz = Math.sin(u * Math.PI) * 18;
+    } else if (t <= 0.78) {
+      const u = (t - 0.22) / 0.56;
+      const theta = u * Math.PI * 1.85 - Math.PI * 0.42;
+      lx = Math.sin(theta) * 68;
+      ly = 75 - (1 - Math.cos(theta)) * 78;
+      lz = Math.sin(u * Math.PI * 2) * 32;
+    } else {
+      const u = (t - 0.78) / 0.22;
+      lx = 30 + u * 135;
+      ly = 75;
+      lz = -Math.sin(u * Math.PI) * 18;
     }
-  } else {
-    // Broken loop: extended un-contacted DNA fiber with slight 3D wave
-    const compaction = promoterMethylated ? 0.68 : 1;
-    for (let i = 0; i <= steps; i += 1) {
-      const t = i / steps;
-      points.push({
-        x: (-168 + t * 336) * compaction,
-        y: Math.sin(t * Math.PI * 3 + time * 0.6) * 20,
-        z: Math.cos(t * Math.PI * 2) * 30,
-      });
-    }
+
+    points.push({
+      x: fx + (lx - fx) * f,
+      y: fy + (ly - fy) * f,
+      z: fz + (lz - fz) * f,
+    });
   }
 
   for (let i = 1; i < points.length; i += 1) {
@@ -653,7 +664,7 @@ export function generateChromatinLoop3DGeometry({
     });
   }
 
-  // 8 Histone Nucleosome Spools along the chromatin fiber
+  // Histone Nucleosome Spools along the chromatin fiber
   [6, 12, 18, 24, 30, 36, 42].forEach((ptIdx) => {
     const pos = points[ptIdx];
     spheres.push({
@@ -665,11 +676,23 @@ export function generateChromatinLoop3DGeometry({
     });
   });
 
-  const enhancerPos = loopIntact ? { x: -24, y: -56, z: 10 } : points[10];
-  const promoterPos = loopIntact ? { x: 24, y: -56, z: -10 } : points[38];
+  const flatEnhancer = flatPoints[10];
+  const flatPromoter = flatPoints[38];
+  const loopEnhancer = { x: -24, y: -56, z: 10 };
+  const loopPromoter = { x: 24, y: -56, z: -10 };
+  const enhancerPos = {
+    x: flatEnhancer.x + (loopEnhancer.x - flatEnhancer.x) * f,
+    y: flatEnhancer.y + (loopEnhancer.y - flatEnhancer.y) * f,
+    z: flatEnhancer.z + (loopEnhancer.z - flatEnhancer.z) * f,
+  };
+  const promoterPos = {
+    x: flatPromoter.x + (loopPromoter.x - flatPromoter.x) * f,
+    y: flatPromoter.y + (loopPromoter.y - flatPromoter.y) * f,
+    z: flatPromoter.z + (loopPromoter.z - flatPromoter.z) * f,
+  };
 
-  // Cohesin Torus / Ring when loop is intact
-  if (loopIntact) {
+  // Cohesin Torus / Ring when loop brings distal switch into anchor contact
+  if (f >= 0.72) {
     const cohesinSegs = 20;
     let prevC = null;
     for (let s = 0; s <= cohesinSegs; s += 1) {
@@ -685,7 +708,7 @@ export function generateChromatinLoop3DGeometry({
           p2: pt,
           color: PALETTE_3D.correlated,
           width: 5.0,
-          alpha: 0.92,
+          alpha: Math.min(0.95, 0.4 + f * 0.55),
         });
       }
       prevC = pt;
@@ -703,7 +726,7 @@ export function generateChromatinLoop3DGeometry({
   }
 
   // Active transcription bridge & mRNA beads
-  const isTranscribing = loopIntact && enhancerActive && !promoterMethylated;
+  const isTranscribing = f >= 0.78 && enhancerActive && !promoterMethylated;
   if (isTranscribing) {
     lines.push({
       p1: enhancerPos,

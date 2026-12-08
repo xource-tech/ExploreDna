@@ -2,19 +2,19 @@ export const DEPTH_LENSES = [
   {
     id: 'intuition',
     label: 'Newcomer Story',
-    shortLabel: 'Newcomer Story',
+    shortLabel: 'Plain',
     description: 'Concrete, jargon-free mental models of how DNA works and where our map goes blank.',
   },
   {
     id: 'mechanism',
     label: 'Molecular Mechanism',
-    shortLabel: 'Mechanism',
+    shortLabel: 'Bio',
     description: 'Exact macromolecular machinery: chromatin loops, RNA Pol II, spliceosome, and ribosomes.',
   },
   {
     id: 'evidence',
     label: 'Scientific Proof',
-    shortLabel: 'Scientific Proof',
+    shortLabel: 'Proof',
     description: 'Landmark consortium datasets, clinical consensus standards, and PubMed-indexed papers.',
   },
 ];
@@ -26,10 +26,10 @@ export const EPISTEMIC_TIERS = {
     name: 'Verified Mechanism',
     shortName: 'Verified',
     tagline: 'Causally proven molecular mechanism or multi-lab clinical consensus',
-    color: '#156E56',
-    tint: '#E2F2EC',
+    color: '#2DD4BF',
+    tint: 'rgba(45, 212, 191, 0.15)',
     patternId: 'pattern-verified',
-    legendLabel: 'Solid viridian — Verified causal truth',
+    legendLabel: 'Bioluminescent teal — Verified causal truth',
     copy: {
       intuition:
         'Rules and parts we have watched work step-by-step in living cells. Changing a letter here causes a predictable change we can explain.',
@@ -45,10 +45,10 @@ export const EPISTEMIC_TIERS = {
     name: 'Statistical Correlation Only',
     shortName: 'Correlated',
     tagline: 'Replicated population or evolutionary signal without full causal proof',
-    color: '#1C5D99',
-    tint: '#E5EFF9',
+    color: '#38BDF8',
+    tint: 'rgba(56, 189, 248, 0.15)',
     patternId: 'pattern-correlated',
-    legendLabel: 'Cobalt stipple — Statistical signal, incomplete causality',
+    legendLabel: 'Cerulean cyan — Statistical signal, incomplete causality',
     copy: {
       intuition:
         'We know this stretch of DNA travels alongside a health trait or stays unchanged across mammals, so it likely matters—but we have not caught the exact domino chain in the act yet.',
@@ -64,10 +64,10 @@ export const EPISTEMIC_TIERS = {
     name: 'Active Debate / Unconfirmed',
     shortName: 'Debated',
     tagline: 'Biochemical activity vs. neutral noise, or conflicting clinical lab calls',
-    color: '#A86410',
-    tint: '#FAF0DF',
+    color: '#F59E0B',
+    tint: 'rgba(245, 158, 11, 0.16)',
     patternId: 'pattern-debated',
-    legendLabel: 'Ochre hatch — Contested interpretation',
+    legendLabel: 'Warm amber — Contested interpretation',
     copy: {
       intuition:
         'Cells often copy or touch these stretches of DNA, or two clinical labs disagree on whether a mutation is harmless or dangerous. Scientists actively argue whether much of this is vital wiring or molecular background static.',
@@ -83,8 +83,8 @@ export const EPISTEMIC_TIERS = {
     name: 'Sequenced, Function Unknown',
     shortName: 'Unknown',
     tagline: 'Letters read end-to-end, yet biological role or variant impact is blank',
-    color: '#9A3F2A',
-    tint: '#F2E9E6',
+    color: '#F26444',
+    tint: 'rgba(242, 100, 68, 0.17)',
     patternId: 'pattern-unknown',
     legendLabel: 'Terracotta crosshatch — Terra incognita / VUS',
     copy: {

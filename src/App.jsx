@@ -1,20 +1,29 @@
 import { useState } from 'react';
 import { EXPEDITION_NODES } from './data/expeditionNodes.js';
+import { DEPTH_LENSES } from './data/epistemicTiers.js';
 import { ILLUSTRATION_DATA_URLS } from './data/illustrationDataUrls.js';
-import Masthead from './components/Masthead.jsx';
 import EpistemicOverviewRibbon from './components/EpistemicOverviewRibbon.jsx';
 import ExpeditionView from './components/ExpeditionView.jsx';
 import AtlasView from './components/AtlasView.jsx';
 import SandboxView from './components/SandboxView.jsx';
 import InspectorView from './components/InspectorView.jsx';
 
+const DOCK_TABS = [
+  { id: 'story', label: 'Zoom Story' },
+  { id: 'sandbox', label: '3D Lab' },
+  { id: 'atlas', label: '24-Chr Atlas' },
+  { id: 'inspector', label: 'Gene Search' },
+];
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('story');
   const [depthLens, setDepthLens] = useState('intuition');
+  const [xrayMode, setXrayMode] = useState(false);
 
   // Shared Expedition state across all views
   const [expeditionNodeId, setExpeditionNodeId] = useState('cell-root');
   const [visitedNodeIds, setVisitedNodeIds] = useState(() => new Set(['cell-root']));
+  const [scrollJumpRequest, setScrollJumpRequest] = useState({ nodeId: null, key: 0 });
 
   // Deep-linking context across tools
   const [atlasLink, setAtlasLink] = useState({ locusId: null, key: 0 });
@@ -64,7 +73,18 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function handleSelectTab(tabId) {
+  function handleSelectTab(tabId, jumpTargetId = null) {
+    if (tabId === 'story') {
+      setActiveTab('story');
+      const target = jumpTargetId || expeditionNodeId;
+      if (target && target !== 'cell-root') {
+        setScrollJumpRequest((prev) => ({ nodeId: target, key: prev.key + 1 }));
+      } else {
+        setScrollJumpRequest((prev) => ({ nodeId: 'cell-root', key: prev.key + 1 }));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
     setActiveTab(tabId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -86,25 +106,89 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <Masthead
-        activeTab={activeTab}
-        onChangeTab={handleSelectTab}
-        depthLens={depthLens}
-        onChangeDepthLens={setDepthLens}
-        exploredCount={visitedNodeIds.size}
-      />
+      <h1 className="sr-only">ExploreDna — Interactive Visual Guide to Human DNA</h1>
 
-      {showOverviewRibbon && (
-        <EpistemicOverviewRibbon
-          depthLens={depthLens}
-          onNavigateExample={handleNavigateExample}
-        />
-      )}
+      {/* Whisper-Thin Floating Top HUD (Concept A) */}
+      <header className="futuristic-hud-top">
+        <div className="hud-top-left">
+          <button
+            id="brand-home-btn"
+            type="button"
+            className="hud-wordmark"
+            onClick={() => handleSelectTab('story', 'cell-root')}
+          >
+            <span className="hud-wordmark-dot" aria-hidden="true" />
+            <span>ExploreDna</span>
+          </button>
 
-      <main className="workspace-main">
-        <div className="container">
-          {/* Cohesive Visual Context Banner connecting Labs & Inspector back to the active Expedition World */}
-          {activeTab !== 'story' && (
+          <div className="hud-lens-pills" role="group" aria-label="Explanation Reading Level">
+            {DEPTH_LENSES.map((lens) => (
+              <button
+                key={lens.id}
+                id={`depth-lens-${lens.id}`}
+                type="button"
+                className={`hud-lens-btn ${depthLens === lens.id ? 'is-active' : ''}`}
+                onClick={() => setDepthLens(lens.id)}
+                aria-pressed={depthLens === lens.id}
+                title={lens.label}
+              >
+                {lens.shortLabel}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          id="global-xray-pill"
+          type="button"
+          className={`hud-xray-pill ${xrayMode ? 'is-xray-on' : ''}`}
+          onClick={() => setXrayMode((v) => !v)}
+          aria-pressed={xrayMode}
+          title="Toggle Epistemic X-Ray showing Proven Science (3.2%) vs Unknown Frontier (96.8%)"
+        >
+          <span className="hud-xray-orb" aria-hidden="true" />
+          <span className="hud-xray-text">
+            {xrayMode ? (
+              <>
+                <strong>X-Ray ON</strong> · Mystery 96.8%
+              </>
+            ) : (
+              <>
+                Known <strong>3.2%</strong> <span className="hud-xray-sep">|</span> Mystery{' '}
+                <strong>96.8%</strong>
+              </>
+            )}
+          </span>
+        </button>
+      </header>
+
+      {/* Primary View */}
+      {activeTab === 'story' ? (
+        <main className="story-fullbleed-main">
+          <ExpeditionView
+            depthLens={depthLens}
+            activeNodeId={expeditionNodeId}
+            visitedNodeIds={visitedNodeIds}
+            xrayMode={xrayMode}
+            onToggleXray={() => setXrayMode((v) => !v)}
+            onSelectNode={handleSelectExpeditionNode}
+            onLaunchTab={handleLaunchTabFromExpedition}
+            onLaunchInspector={(mode, query) =>
+              handleOpenInspectorFromAtlas({ mode, query })
+            }
+            scrollJumpRequest={scrollJumpRequest}
+          />
+        </main>
+      ) : (
+        <main className="workspace-main is-lab-drawer">
+          {showOverviewRibbon && (
+            <EpistemicOverviewRibbon
+              depthLens={depthLens}
+              onNavigateExample={handleNavigateExample}
+            />
+          )}
+
+          <div className="container">
             <div className="expedition-context-banner">
               <div className="context-banner-left">
                 <img
@@ -121,7 +205,7 @@ export default function App() {
                 />
                 <div>
                   <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
-                    From Your Expedition · {bannerScale}
+                    From Your Zoom Story · {bannerScale}
                   </div>
                   <strong style={{ fontSize: '0.94rem' }}>{currentExpeditionNode.title}</strong>
                 </div>
@@ -132,61 +216,67 @@ export default function App() {
                 className="btn-secondary"
                 onClick={() => handleSelectTab('story')}
               >
-                ← Back to Visual Expedition
+                ← Return to Full-Screen Zoom Story
               </button>
             </div>
-          )}
 
-          {activeTab === 'story' && (
-            <ExpeditionView
-              depthLens={depthLens}
-              activeNodeId={expeditionNodeId}
-              visitedNodeIds={visitedNodeIds}
-              onSelectNode={handleSelectExpeditionNode}
-              onLaunchTab={handleLaunchTabFromExpedition}
-              onLaunchInspector={(mode, query) =>
-                handleOpenInspectorFromAtlas({ mode, query })
-              }
-            />
-          )}
-          {activeTab === 'sandbox' && (
-            <SandboxView
-              key={sandboxLink.key}
-              depthLens={depthLens}
-              initialTemplateId={sandboxLink.templateId}
-              customSequenceInput={sandboxLink.customSeq}
-            />
-          )}
-          {activeTab === 'atlas' && (
-            <AtlasView
-              key={atlasLink.key}
-              depthLens={depthLens}
-              initialLocusId={atlasLink.locusId}
-              onOpenSandbox={handleOpenSandboxFromAtlas}
-              onOpenInspector={handleOpenInspectorFromAtlas}
-            />
-          )}
-          {activeTab === 'inspector' && (
-            <InspectorView
-              key={inspectorLink.key}
-              depthLens={depthLens}
-              initialRequest={inspectorLink.request}
-              onSendSequenceToSandbox={handleSendSequenceToSandbox}
-            />
-          )}
-        </div>
-      </main>
+            {activeTab === 'sandbox' && (
+              <SandboxView
+                key={sandboxLink.key}
+                depthLens={depthLens}
+                initialTemplateId={sandboxLink.templateId}
+                customSequenceInput={sandboxLink.customSeq}
+                xrayMode={xrayMode}
+                onToggleXray={() => setXrayMode((v) => !v)}
+              />
+            )}
+            {activeTab === 'atlas' && (
+              <AtlasView
+                key={atlasLink.key}
+                depthLens={depthLens}
+                initialLocusId={atlasLink.locusId}
+                onOpenSandbox={handleOpenSandboxFromAtlas}
+                onOpenInspector={handleOpenInspectorFromAtlas}
+              />
+            )}
+            {activeTab === 'inspector' && (
+              <InspectorView
+                key={inspectorLink.key}
+                depthLens={depthLens}
+                initialRequest={inspectorLink.request}
+                onSendSequenceToSandbox={handleSendSequenceToSandbox}
+              />
+            )}
+          </div>
 
-      <footer className="site-footer">
-        <div className="container footer-inner">
-          <span>
-            ExploreDna · Scientific Reference Baseline: T2T-CHM13v2.0 &amp; T2T-Y (2022–2023), GRCh38, ENCODE3, Zoonomia, Human Unknome, and live Ensembl/NCBI ClinVar APIs.
-          </span>
-          <span>
-            Educational tool only — never treat computational predictions or Variants of Uncertain Significance (VUS) as medical diagnosis.
-          </span>
-        </div>
-      </footer>
+          <footer className="site-footer">
+            <div className="container footer-inner">
+              <span>
+                ExploreDna · Baseline: T2T-CHM13v2.0 &amp; T2T-Y, GRCh38, ENCODE3, Zoonomia, Human Unknome, and live Ensembl/ClinVar APIs.
+              </span>
+              <span>
+                Educational tool only — never treat Variants of Uncertain Significance (VUS) as medical diagnosis.
+              </span>
+            </div>
+          </footer>
+        </main>
+      )}
+
+      {/* Compact Floating Bottom Lab Dock */}
+      <nav className="floating-lab-dock" aria-label="Workspace Switcher">
+        {DOCK_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            id={`nav-tab-${tab.id}`}
+            type="button"
+            className={`floating-dock-btn ${activeTab === tab.id ? 'is-active' : ''}`}
+            onClick={() => handleSelectTab(tab.id)}
+            aria-current={activeTab === tab.id ? 'page' : undefined}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }
