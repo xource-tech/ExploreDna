@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { EXPEDITION_NODES } from './data/expeditionNodes.js';
 import { DEPTH_LENSES } from './data/epistemicTiers.js';
 import { ILLUSTRATION_DATA_URLS } from './data/illustrationDataUrls.js';
@@ -19,6 +19,9 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('story');
   const [depthLens, setDepthLens] = useState('intuition');
   const [xrayMode, setXrayMode] = useState(false);
+  const [isCompactHud, setIsCompactHud] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 720 : false
+  );
 
   // Shared Expedition state across all views
   const [expeditionNodeId, setExpeditionNodeId] = useState('cell-root');
@@ -29,6 +32,16 @@ export default function App() {
   const [atlasLink, setAtlasLink] = useState({ locusId: null, key: 0 });
   const [sandboxLink, setSandboxLink] = useState({ templateId: null, customSeq: null, key: 0 });
   const [inspectorLink, setInspectorLink] = useState({ request: null, key: 0 });
+
+  useEffect(() => {
+    function syncViewport() {
+      const compact = window.innerWidth < 720;
+      setIsCompactHud((prev) => (prev === compact ? prev : compact));
+    }
+    syncViewport();
+    window.addEventListener('resize', syncViewport, { passive: true });
+    return () => window.removeEventListener('resize', syncViewport);
+  }, []);
 
   function handleSelectExpeditionNode(nodeId) {
     setExpeditionNodeId(nodeId);
@@ -52,25 +65,25 @@ export default function App() {
       }));
       setActiveTab('inspector');
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function handleOpenSandboxFromAtlas(templateId) {
     setSandboxLink((prev) => ({ templateId: templateId || 'hbb', customSeq: null, key: prev.key + 1 }));
     setActiveTab('sandbox');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function handleOpenInspectorFromAtlas({ mode, query }) {
     setInspectorLink((prev) => ({ request: { mode, query }, key: prev.key + 1 }));
     setActiveTab('inspector');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function handleSendSequenceToSandbox(cleanSequence) {
     setSandboxLink((prev) => ({ templateId: null, customSeq: cleanSequence, key: prev.key + 1 }));
     setActiveTab('sandbox');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function handleSelectTab(tabId, jumpTargetId = null) {
@@ -86,7 +99,7 @@ export default function App() {
       return;
     }
     setActiveTab(tabId);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function handleLaunchTabFromExpedition(tabId, templateId) {
@@ -103,6 +116,24 @@ export default function App() {
     depthLens === 'intuition' && currentExpeditionNode.newcomerScale
       ? currentExpeditionNode.newcomerScale
       : currentExpeditionNode.scaleBadge;
+
+  const lensPillGroup = (
+    <div className="hud-lens-pills" role="group" aria-label="Explanation Reading Level">
+      {DEPTH_LENSES.map((lens) => (
+        <button
+          key={lens.id}
+          id={`depth-lens-${lens.id}`}
+          type="button"
+          className={`hud-lens-btn ${depthLens === lens.id ? 'is-active' : ''}`}
+          onClick={() => setDepthLens(lens.id)}
+          aria-pressed={depthLens === lens.id}
+          title={lens.label}
+        >
+          {lens.shortLabel}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div className="app-shell">
@@ -121,21 +152,7 @@ export default function App() {
             <span>ExploreDna</span>
           </button>
 
-          <div className="hud-lens-pills" role="group" aria-label="Explanation Reading Level">
-            {DEPTH_LENSES.map((lens) => (
-              <button
-                key={lens.id}
-                id={`depth-lens-${lens.id}`}
-                type="button"
-                className={`hud-lens-btn ${depthLens === lens.id ? 'is-active' : ''}`}
-                onClick={() => setDepthLens(lens.id)}
-                aria-pressed={depthLens === lens.id}
-                title={lens.label}
-              >
-                {lens.shortLabel}
-              </button>
-            ))}
-          </div>
+          {!isCompactHud && lensPillGroup}
         </div>
 
         <button
@@ -167,6 +184,8 @@ export default function App() {
         <main className="story-fullbleed-main">
           <ExpeditionView
             depthLens={depthLens}
+            onChangeDepthLens={setDepthLens}
+            showInlineLens={isCompactHud}
             activeNodeId={expeditionNodeId}
             visitedNodeIds={visitedNodeIds}
             xrayMode={xrayMode}
@@ -210,14 +229,17 @@ export default function App() {
                   <strong style={{ fontSize: '0.94rem' }}>{currentExpeditionNode.title}</strong>
                 </div>
               </div>
-              <button
-                id="back-to-expedition-btn"
-                type="button"
-                className="btn-secondary"
-                onClick={() => handleSelectTab('story')}
-              >
-                ← Return to Full-Screen Zoom Story
-              </button>
+              <div className="context-banner-actions">
+                {isCompactHud && lensPillGroup}
+                <button
+                  id="back-to-expedition-btn"
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => handleSelectTab('story')}
+                >
+                  ← Return to Full-Screen Zoom Story
+                </button>
+              </div>
             </div>
 
             {activeTab === 'sandbox' && (

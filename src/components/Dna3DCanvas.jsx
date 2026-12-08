@@ -9,7 +9,57 @@ import {
   generateKaryotype3DGeometry,
   generateChromatinLoop3DGeometry,
   generateFrontierGlobe3DGeometry,
+  generateFactory3DGeometry,
 } from '../utils/math3d.js';
+
+function getSceneCameraPreset(sceneName) {
+  if (sceneName === 'karyotype3d') {
+    return createCamera({ yaw: 0.35, pitch: 0.32, zoom: 1.02, fov: 560 });
+  }
+  if (sceneName === 'chromatin3d') {
+    return createCamera({ yaw: 0.16, pitch: 0.14, zoom: 1.06, fov: 560 });
+  }
+  if (sceneName === 'factory3d') {
+    return createCamera({ yaw: 0.22, pitch: 0.14, zoom: 1.04, fov: 560 });
+  }
+  if (sceneName === 'helix3d') {
+    return createCamera({ yaw: 0.28, pitch: 0.12, zoom: 0.94, fov: 560 });
+  }
+  if (sceneName === 'frontier3d') {
+    return createCamera({ yaw: 0.38, pitch: 0.18, zoom: 1.0, fov: 560 });
+  }
+  return createCamera({ yaw: 0.42, pitch: 0.2, zoom: 1.0, fov: 560 });
+}
+
+function shortestAngleDelta(from, to) {
+  const twoPi = Math.PI * 2;
+  let diff = (to - from) % twoPi;
+  if (diff > Math.PI) diff -= twoPi;
+  if (diff < -Math.PI) diff += twoPi;
+  return diff;
+}
+
+function hexToRgba(hex, alpha) {
+  if (typeof hex !== 'string' || !hex.startsWith('#')) {
+    return `rgba(45, 212, 191, ${alpha})`;
+  }
+  const clean = hex.slice(1);
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean.slice(0, 6);
+  const num = Number.parseInt(full, 16);
+  if (Number.isNaN(num)) {
+    return `rgba(45, 212, 191, ${alpha})`;
+  }
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
 
 export default function Dna3DCanvas({
   scene = 'nucleus',
@@ -31,7 +81,10 @@ export default function Dna3DCanvas({
   const [autoOrbit, setAutoOrbit] = useState(true);
   const [hoveredTarget, setHoveredTarget] = useState(null);
 
-  const cameraRef = useRef(createCamera({ yaw: 0.42, pitch: 0.22, zoom: 1.0, fov: 560 }));
+  const cameraRef = useRef(getSceneCameraPreset(scene));
+  const targetCameraRef = useRef(getSceneCameraPreset(scene));
+  const cameraDampingRef = useRef(false);
+  const prevSceneRef = useRef(scene);
   const dragRef = useRef({ active: false, startX: 0, startY: 0, lastX: 0, lastY: 0, moved: false });
   const projectedTargetsRef = useRef([]);
   const timeRef = useRef(0);
@@ -58,15 +111,17 @@ export default function Dna3DCanvas({
   }, [scene, xrayMode, sceneProps, autoOrbit, cameraZoomBoost, centerBias, fullBleed]);
 
   useEffect(() => {
-    if (scene === 'karyotype3d') {
-      cameraRef.current = createCamera({ yaw: 0.35, pitch: 0.32, zoom: 1.02, fov: 560 });
-    } else if (scene === 'chromatin3d') {
-      cameraRef.current = createCamera({ yaw: 0.16, pitch: 0.14, zoom: 1.06, fov: 560 });
-    } else if (scene === 'helix3d') {
-      cameraRef.current = createCamera({ yaw: 0.28, pitch: 0.12, zoom: 0.92, fov: 560 });
-    } else {
-      cameraRef.current = createCamera({ yaw: 0.42, pitch: 0.2, zoom: 1.0, fov: 560 });
-    }
+    if (prevSceneRef.current === scene) return;
+    prevSceneRef.current = scene;
+    const preset = getSceneCameraPreset(scene);
+    const curYaw = cameraRef.current.yaw;
+    targetCameraRef.current = {
+      yaw: curYaw + shortestAngleDelta(curYaw, preset.yaw),
+      pitch: preset.pitch,
+      zoom: preset.zoom,
+      fov: preset.fov,
+    };
+    cameraDampingRef.current = true;
   }, [scene]);
 
   useEffect(() => {
@@ -105,11 +160,36 @@ export default function Dna3DCanvas({
         autoOrbit: curAuto,
         cameraZoomBoost: curZoomBoost,
         centerBias: curBias,
+        fullBleed: curFullBleed,
       } = latestPropsRef.current;
 
       if (curAuto && !dragRef.current.active) {
         timeRef.current += dt;
         cameraRef.current.yaw += dt * 0.12;
+        if (cameraDampingRef.current) {
+          targetCameraRef.current.yaw += dt * 0.12;
+        }
+      }
+
+      if (cameraDampingRef.current && !dragRef.current.active) {
+        const damp = 1 - Math.exp(-dt * 5.2);
+        const camNow = cameraRef.current;
+        const tgt = targetCameraRef.current;
+        camNow.yaw += (tgt.yaw - camNow.yaw) * damp;
+        camNow.pitch += (tgt.pitch - camNow.pitch) * damp;
+        camNow.zoom += (tgt.zoom - camNow.zoom) * damp;
+        camNow.fov += (tgt.fov - camNow.fov) * damp;
+        if (
+          Math.abs(tgt.yaw - camNow.yaw) < 0.002 &&
+          Math.abs(tgt.pitch - camNow.pitch) < 0.002 &&
+          Math.abs(tgt.zoom - camNow.zoom) < 0.002
+        ) {
+          camNow.yaw = tgt.yaw;
+          camNow.pitch = tgt.pitch;
+          camNow.zoom = tgt.zoom;
+          camNow.fov = tgt.fov;
+          cameraDampingRef.current = false;
+        }
       }
 
       const t = timeRef.current;
@@ -120,6 +200,8 @@ export default function Dna3DCanvas({
         geom = generateKaryotype3DGeometry({ ...curProps, xrayMode: curXray, time: t });
       } else if (curScene === 'chromatin3d') {
         geom = generateChromatinLoop3DGeometry({ ...curProps, xrayMode: curXray, time: t });
+      } else if (curScene === 'factory3d') {
+        geom = generateFactory3DGeometry({ ...curProps, xrayMode: curXray, time: t });
       } else if (curScene === 'frontier3d') {
         geom = generateFrontierGlobe3DGeometry({ ...curProps, time: t });
       } else {
@@ -131,9 +213,21 @@ export default function Dna3DCanvas({
         ctx.clearRect(0, 0, width, cssHeight);
 
         const baseCam = cameraRef.current;
-        const cam = { ...baseCam, zoom: baseCam.zoom * (curZoomBoost || 1) };
-        const biasX = width * (curBias?.x || 0);
-        const biasY = cssHeight * (curBias?.y || 0);
+        const fullBleedScaleBoost = curFullBleed
+          ? width < 600
+            ? 0.78
+            : width < 900
+            ? 0.92
+            : 1.16
+          : 1;
+        const cam = {
+          ...baseCam,
+          zoom: baseCam.zoom * (curZoomBoost || 1) * fullBleedScaleBoost,
+        };
+        const mobileBiasShiftX = curFullBleed && width < 900 ? -width * 0.04 : 0;
+        const mobileBiasShiftY = curFullBleed && width < 900 ? -cssHeight * 0.08 : 0;
+        const biasX = width * (curBias?.x || 0) + mobileBiasShiftX;
+        const biasY = cssHeight * (curBias?.y || 0) + mobileBiasShiftY;
         const projectBiased = (pt) => {
           const pr = projectPoint3D(pt, cam, width, cssHeight);
           if (!pr.visible) return pr;
@@ -155,6 +249,7 @@ export default function Dna3DCanvas({
             color: line.color,
             width: line.width * ((a.scale + b.scale) * 0.5),
             alpha: line.alpha ?? 0.85,
+            glow: Boolean(line.glow),
           });
         }
 
@@ -172,6 +267,8 @@ export default function Dna3DCanvas({
             label: sph.frontLabelOnly && !isFront ? null : sph.label || null,
             badge: sph.frontBadgeOnly && !isFront ? null : sph.badge || null,
             glow: Boolean(sph.glow),
+            haloScale: sph.haloScale || 2.85,
+            softCore: Boolean(sph.softCore),
             ringColor: sph.ringColor || null,
           });
         }
@@ -189,41 +286,58 @@ export default function Dna3DCanvas({
         for (const item of drawQueue) {
           if (item.kind === 'line') {
             ctx.save();
+            ctx.lineCap = 'round';
+            if (item.glow) {
+              ctx.globalAlpha = Math.min(1, item.alpha * 0.34);
+              ctx.strokeStyle = item.color;
+              ctx.lineWidth = Math.max(2.2, item.width * 2.8);
+              ctx.beginPath();
+              ctx.moveTo(item.a.x, item.a.y);
+              ctx.lineTo(item.b.x, item.b.y);
+              ctx.stroke();
+            }
             ctx.globalAlpha = item.alpha;
             ctx.strokeStyle = item.color;
             ctx.lineWidth = Math.max(1, item.width);
-            ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(item.a.x, item.a.y);
             ctx.lineTo(item.b.x, item.b.y);
             ctx.stroke();
             ctx.restore();
           } else {
-            const { p, r, color, alpha, glow, ringColor, label, badge, z } = item;
+            const { p, r, color, alpha, glow, haloScale, softCore, ringColor, label, badge, z } =
+              item;
             ctx.save();
-            ctx.globalAlpha = alpha;
 
             if (glow) {
-              const halo = ctx.createRadialGradient(p.x, p.y, r * 0.3, p.x, p.y, r * 2.1);
-              halo.addColorStop(0, `${color}66`);
-              halo.addColorStop(1, `${color}00`);
+              ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
+              const haloR = r * haloScale;
+              const halo = ctx.createRadialGradient(p.x, p.y, r * 0.18, p.x, p.y, haloR);
+              halo.addColorStop(0, hexToRgba(color, 0.42 * alpha));
+              halo.addColorStop(0.42, hexToRgba(color, 0.18 * alpha));
+              halo.addColorStop(0.75, hexToRgba(color, 0.05 * alpha));
+              halo.addColorStop(1, hexToRgba(color, 0));
               ctx.fillStyle = halo;
               ctx.beginPath();
-              ctx.arc(p.x, p.y, r * 2.1, 0, Math.PI * 2);
+              ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
               ctx.fill();
+              ctx.restore();
             }
 
+            ctx.globalAlpha = alpha;
             const grad = ctx.createRadialGradient(
               p.x - r * 0.32,
               p.y - r * 0.32,
-              r * 0.12,
+              r * 0.1,
               p.x,
               p.y,
               r
             );
-            grad.addColorStop(0, '#FFFFFF');
-            grad.addColorStop(0.28, color);
-            grad.addColorStop(1, '#091116');
+            grad.addColorStop(0, softCore ? hexToRgba('#FFFFFF', 0.68) : '#FFFFFF');
+            grad.addColorStop(0.26, color);
+            grad.addColorStop(0.78, hexToRgba(color, 0.92));
+            grad.addColorStop(1, '#081016');
             ctx.fillStyle = grad;
             ctx.beginPath();
             ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
@@ -237,7 +351,7 @@ export default function Dna3DCanvas({
               ctx.stroke();
             }
 
-            if (badge && p.scale > 0.72) {
+            if (badge && p.scale > 0.72 && (!curFullBleed || width >= 900 || p.y <= cssHeight * 0.36)) {
               ctx.fillStyle = '#F0F7FA';
               ctx.font = '700 10px "JetBrains Mono", monospace';
               ctx.textAlign = 'center';
@@ -260,18 +374,32 @@ export default function Dna3DCanvas({
           }
         }
 
-        // Draw non-overlapping labels sorted by priority & depth
-        labelCandidates.sort((a, b) => (b.priority - a.priority) || (a.z - b.z));
+        // Draw non-overlapping labels sorted by priority & depth.
+        // In fullBleed mode, ONLY draw priority === 1 (glow === true) up to 3 labels so background spheres never collide under HTML callouts.
+        labelCandidates.sort((a, b) => b.priority - a.priority || a.z - b.z);
         ctx.save();
         ctx.font = '600 10.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
+        let drawnFullBleedLabels = 0;
+        const minLabelY = curFullBleed ? 66 : 14;
+        const maxLabelY = curFullBleed
+          ? width < 900
+            ? cssHeight * 0.34
+            : cssHeight - 78
+          : cssHeight - 8;
+
         for (const lc of labelCandidates) {
+          if (curFullBleed) {
+            if (lc.priority !== 1) continue;
+            if (drawnFullBleedLabels >= 3) break;
+            if (width < 900 && lc.x > width - 38) continue;
+          }
           const textW = ctx.measureText(lc.label).width;
           const halfW = textW * 0.5;
-          const rightPad = latestPropsRef.current.fullBleed && width < 600 ? 64 : 8;
+          const rightPad = curFullBleed && width < 900 ? 58 : curFullBleed ? 22 : 8;
           const clampedX = Math.max(halfW + 8, Math.min(width - halfW - rightPad, lc.x));
-          if (lc.y < 14 || lc.y > cssHeight - 8) continue;
+          if (lc.y < minLabelY || lc.y > maxLabelY) continue;
           const box = [clampedX - halfW - 4, lc.y - 11, clampedX + halfW + 4, lc.y + 4];
           if (overlapsAny(box)) continue;
           placedBoxes.push(box);
@@ -279,6 +407,9 @@ export default function Dna3DCanvas({
           ctx.fillRect(clampedX - halfW - 3, lc.y - 10, textW + 6, 13);
           ctx.fillStyle = `rgba(240, 247, 250, ${Math.max(0.88, lc.alpha)})`;
           ctx.fillText(lc.label, clampedX, lc.y);
+          if (curFullBleed) {
+            drawnFullBleedLabels += 1;
+          }
         }
         ctx.restore();
 
@@ -307,6 +438,7 @@ export default function Dna3DCanvas({
   }
 
   function handlePointerDown(e) {
+    cameraDampingRef.current = false;
     dragRef.current = {
       active: true,
       startX: e.clientX,
@@ -361,11 +493,20 @@ export default function Dna3DCanvas({
   }
 
   function adjustZoom(delta) {
+    cameraDampingRef.current = false;
     cameraRef.current.zoom = Math.max(0.68, Math.min(1.75, cameraRef.current.zoom + delta));
   }
 
   function resetCamera() {
-    cameraRef.current = createCamera({ yaw: 0.35, pitch: 0.2, zoom: 1.0, fov: 560 });
+    const preset = getSceneCameraPreset(latestPropsRef.current.scene);
+    const curYaw = cameraRef.current.yaw;
+    targetCameraRef.current = {
+      yaw: curYaw + shortestAngleDelta(curYaw, preset.yaw),
+      pitch: preset.pitch,
+      zoom: preset.zoom,
+      fov: preset.fov,
+    };
+    cameraDampingRef.current = true;
   }
 
   const simple = depthLens === 'intuition';

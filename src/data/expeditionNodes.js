@@ -41,6 +41,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         title: 'Open Euchromatin Filaments',
         newcomerTitle: 'Open "Active" DNA Chapters',
+        shortCallout: 'Open Active DNA Loops',
         detail: {
           intuition:
             'Brightly unpacked DNA threads in the middle. Only the chapters needed by THIS cell (like light sensors in an eye cell) unwind here so cellular copiers can read them.',
@@ -58,6 +59,7 @@ export const EXPEDITION_NODES = {
         tier: 'correlated',
         title: 'Chromosome Territories',
         newcomerTitle: 'Organized Chromosome Neighborhoods',
+        shortCallout: '46 Chromosome Zones',
         detail: {
           intuition:
             'Each of your 46 chromosomes sits neatly in its own neighborhood inside the cell rather than tangling randomly like cooked spaghetti.',
@@ -75,6 +77,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         title: 'Coiled Chromatin & Rim Locks',
         newcomerTitle: 'Tightly Coiled & Locked Chapters',
+        shortCallout: 'Locked Edge Chromatin',
         detail: {
           intuition:
             'Chapters this cell does NOT use (like heart-muscle recipes inside your eye) stay tightly wound around tiny protein spools and pinned against the outer wall.',
@@ -92,6 +95,7 @@ export const EXPEDITION_NODES = {
         tier: 'unknown',
         title: 'Pulsing "Unknome" Genes',
         newcomerTitle: '~2,500 Active Mystery Genes ("The Unknome")',
+        shortCallout: '~2,500 Unknome Genes',
         detail: {
           intuition:
             'Notice these glowing coral clusters: over 2,500 human genes are actively copied inside living cells, yet science still does not know what job they do.',
@@ -222,6 +226,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         title: 'Protective Telomere Caps (TTAGGG)n',
         newcomerTitle: 'Protective Shoelace-Tip End Caps',
+        shortCallout: 'Telomere End Caps',
         detail: {
           intuition:
             'Like plastic shoelace aglets, thousands of repeated TTAGGG letters protect chromosome ends from fraying or sticking together when cells divide.',
@@ -239,6 +244,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         title: 'Centromere Kinetochore & Spindles',
         newcomerTitle: 'Pinched Waist Anchor (For Cell Division)',
+        shortCallout: 'Centromere Waist Anchor',
         detail: {
           intuition:
             'The pinched waist of every chromosome grabs onto blue cellular cables during cell division so each new cell inherits the exact right number of chromosomes.',
@@ -256,6 +262,7 @@ export const EXPEDITION_NODES = {
         tier: 'debated',
         title: '1.5% Coding vs. 65% Debated Repeats',
         newcomerTitle: 'Tiny Protein Islands vs. Ancient Virus Fossils',
+        shortCallout: '3.2% Coding vs. Repeats',
         detail: {
           intuition:
             'Only ~3.2% of our chromosome length holds proven protein recipes and switches. Most of the middle consists of ancient viral & jumping-gene fossils whose everyday usefulness scientists still debate.',
@@ -273,6 +280,7 @@ export const EXPEDITION_NODES = {
         tier: 'unknown',
         title: 'T2T Heterochromatic Dark Continents',
         newcomerTitle: 'Newly Read Stretches (Jobs Still Unknown)',
+        shortCallout: 'New T2T Dark Stretches',
         detail: {
           intuition:
             'These massive coral-colored blocks—like half of the Y chromosome and the tips of five chromosomes—were literal blank gaps until 2022–2023. Scientists can now spell them, yet their role in health is largely unmapped.',
@@ -399,6 +407,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         title: 'Histone Octamer Spools (147 bp)',
         newcomerTitle: 'Protein Spools (Thread Around a Bobbin)',
+        shortCallout: 'Histone Protein Spools',
         detail: {
           intuition:
             'DNA wraps neatly around barrel-shaped protein spools—like thread around a bobbin—protecting the strand and controlling which sections can be read.',
@@ -416,6 +425,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         title: 'CpG Methylation Chemical Locks',
         newcomerTitle: 'Chemical "Off" Padlocks on Genes',
+        shortCallout: 'CpG Off Padlock Tags',
         detail: {
           intuition:
             'Small coral-colored chemical tags snap onto DNA without changing any letters—acting like padlock seals that keep a gene silent even when a cell copies itself.',
@@ -433,6 +443,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         title: 'Cohesin Loop Motor & CTCF Anchors',
         newcomerTitle: 'Ring Motor Reeling 3D DNA Loops',
+        shortCallout: 'Cohesin 3D Loop Ring',
         detail: {
           intuition:
             'This glowing blue ring acts like a carabiner reeling DNA into giant 3D loops—bringing a thumb-shaping switch 1,000,000 letters away straight against its target gene!',
@@ -450,6 +461,7 @@ export const EXPEDITION_NODES = {
         tier: 'correlated',
         title: 'Enhancer Hub & GWAS Origami Web',
         newcomerTitle: 'Distant Dimmer Switch Turning a Gene On',
+        shortCallout: 'Remote Enhancer Switch',
         detail: {
           intuition:
             'Here a golden dimmer switch touches a gene starter to release glowing green messages. Over 90% of statistical disease clues sit in switches like this—many still being mapped!',
@@ -559,7 +571,7 @@ export const EXPEDITION_NODES = {
     newcomerScale: 'Molecular Assembly Line · Copying to Building Proteins',
     illustration: '/illustrations/molecular-factory.webp',
     fallbackIllustration: '/illustrations/molecular-factory.png',
-    scene3d: 'helix3d',
+    scene3d: 'factory3d',
     lead: {
       intuition:
         'Follow one genetic message from left to right across the molecular assembly line: first a copier unzips DNA into an RNA draft, then molecular scissors cut out non-coding spacer loops, and finally a protein builder turns 3-letter words into building-block chains.',
@@ -577,6 +589,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         title: 'RNA Polymerase II Unzipping DNA',
         newcomerTitle: 'Copy Machine Unzipping DNA',
+        shortCallout: 'RNA Copy Streaming Live',
         detail: {
           intuition:
             'This glowing emerald machine glides down the DNA spiral, separates the two strands gently, and writes a fresh RNA working copy without harming the master DNA.',
@@ -594,6 +607,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         title: 'Spliceosome Excising Intron Lariat (GT…AG)',
         newcomerTitle: 'Molecular Scissors Cutting Out Spacer Text',
+        shortCallout: 'Splice Cut',
         detail: {
           intuition:
             'Human genes contain long spacer paragraphs called introns. These blue-and-amber scissors spot exact "GT" and "AG" border flags, snip out the coral loop, and stitch the real recipe cleanly together.',
@@ -611,6 +625,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         title: 'Ribosome Translating Triplet Codons',
         newcomerTitle: 'Protein Builder Reading 3-Letter Words',
+        shortCallout: 'Ribosome Protein Chain',
         detail: {
           intuition:
             'The ribosome slides along the edited RNA reading 3 letters at a time (AUG, GAG, AAG…). Each 3-letter word calls in one matching amino acid bead to grow a protein chain.',
@@ -628,6 +643,7 @@ export const EXPEDITION_NODES = {
         tier: 'debated',
         title: 'Where Rules End: Folding & Splicing Variants',
         newcomerTitle: 'Where Certainty Stops: 3D Folding & Splicing Mixes',
+        shortCallout: 'Uncharted Intron Mist',
         detail: {
           intuition:
             'Predicting the exact string of protein beads is 100% solved! Yet knowing how one rare letter swap changes the protein’s 3D fold in a crowded cell—or which mix of cut-and-pasted parts a brain cell prefers—often remains unconfirmed.',
@@ -750,6 +766,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         title: 'One Base Swap: GAG → GTG (rs334)',
         newcomerTitle: 'One Single Letter Flips (A → T)',
+        shortCallout: 'One Letter Flip (A → T)',
         detail: {
           intuition:
             'Out of 6.1 billion DNA letters, changing ONE single A to T flips one 3-letter word from water-loving Glutamate to sticky, oil-like Valine.',
@@ -767,6 +784,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         title: 'Hydrophobic Sticky Patch & Rigid Polymer',
         newcomerTitle: 'Sticky Proteins Snap Into Rigid Rods',
+        shortCallout: 'Sticky Protein Rods',
         detail: {
           intuition:
             'Because oily Valine avoids surrounding cell water, when hemoglobin drops off oxygen, mutated proteins lock together into stiff molecular cables.',
@@ -784,6 +802,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         title: 'Biconcave Healthy vs. Sickled Red Cell',
         newcomerTitle: 'Smooth Donut Cell vs. Sickled Cell',
+        shortCallout: 'Round vs. Sickle Cell',
         detail: {
           intuition:
             'Soft donut-shaped red blood cells glide easily through tiny vessels. Rigid protein rods stretch the cell into a stiff crescent—yet inheriting just ONE copy strongly protects against deadly malaria!',
@@ -801,6 +820,7 @@ export const EXPEDITION_NODES = {
         tier: 'correlated',
         title: 'Modifier Mystery: Same Mutation, Different Lives',
         newcomerTitle: 'Why Identical Typos Affect People Differently',
+        shortCallout: 'Hidden Modifier Genes',
         detail: {
           intuition:
             'Even in the best-understood genetic condition in history, two people with the EXACT same A→T letter swap can have very different pain levels because background dimmer switches vary.',
@@ -920,6 +940,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         title: 'Solved Atomic Core (3.2% Genome · 47% ClinVar)',
         newcomerTitle: 'Solved Core (3.2% of DNA · 47% of Patient Tests Settled)',
+        shortCallout: 'Solved 3.2% Atomic Core',
         detail: {
           intuition:
             'Crisp, mapped biological machinery where scientists watched exact cause-and-effect work in living cells and verified medical test results across multiple hospitals.',
@@ -937,6 +958,7 @@ export const EXPEDITION_NODES = {
         tier: 'correlated',
         title: 'Statistical Clues & Conserved Pockets (11.8%)',
         newcomerTitle: 'Study Clues & Animal Comparisons (11.8%)',
+        shortCallout: '11.8% Mammal Clues',
         detail: {
           intuition:
             'DNA stretches preserved across 240 mammal species or flagged repeatedly in big population health studies—strong smoke signals pointing to biology still being unraveled.',
@@ -954,6 +976,7 @@ export const EXPEDITION_NODES = {
         tier: 'unknown',
         title: 'The 2,500-Gene "Unknome" (C11orf96, TMEM254)',
         newcomerTitle: 'The ~2,500 Mystery Genes ("Unknome")',
+        shortCallout: '~2,500 Unknome Genes',
         detail: {
           intuition:
             'Human protein machines whose DNA letters we read cleanly and whose cells actively build—yet nobody knows what job they actually perform inside your body.',
@@ -971,6 +994,7 @@ export const EXPEDITION_NODES = {
         tier: 'unknown',
         title: 'The 47% Clinical VUS Cliff (BRCA1 >4,800 VUS)',
         newcomerTitle: '47% Uncertain Patient Results ("VUS")',
+        shortCallout: '47% Uncertain VUS Cliff',
         detail: {
           intuition:
             'When a patient gets tested for cancer genes like BRCA1 today, doctors often report a "VUS" (Variant of Uncertain Significance): "We see this rare change, and science cannot yet tell if it is harmless or harmful."',

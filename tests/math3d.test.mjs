@@ -12,6 +12,7 @@ import {
   generateKaryotype3DGeometry,
   generateChromatinLoop3DGeometry,
   generateFrontierGlobe3DGeometry,
+  generateFactory3DGeometry,
 } from '../src/utils/math3d.js';
 
 test('projectPoint3D projects origin cleanly to canvas center and shrinks distant points', () => {
@@ -103,3 +104,78 @@ test('generateFrontierGlobe3DGeometry creates 4 interactive epistemic tier orbs 
   const picked = pickNearest3DTarget(projected, first.x + 2, first.y - 2, 30);
   assert.equal(picked.interactiveId, first.interactiveId);
 });
+
+function isPurpleOrVioletHex(hex) {
+  if (typeof hex !== 'string' || !hex.startsWith('#')) return false;
+  const n = Number.parseInt(hex.slice(1, 7), 16);
+  const r = ((n >> 16) & 255) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  if (d < 0.08) return false;
+  let h = 0;
+  if (max === r) h = ((g - b) / d) % 6;
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  const deg = (h * 60 + 360) % 360;
+  return deg >= 250 && deg <= 325;
+}
+
+test('generateFactory3DGeometry builds volumetric Pol II, Spliceosome, Ribosome, Intron, and Fold Limit targets with zero purple/violet hues', () => {
+  const bio = generateFactory3DGeometry({ stageProgress: 0.5, xrayMode: false, time: 0 });
+  assert.ok(bio.lines.length > 80, 'should generate diagonal helix, RNA, lariat, and peptide lines');
+  assert.ok(bio.spheres.length > 140, 'should generate volumetric macromolecular spheres');
+  assert.equal(bio.targets.length, 4);
+
+  const kinds = new Set(bio.targets.map((t) => t.kind));
+  assert.deepEqual(kinds, new Set(['pol2', 'spliceosome', 'ribosome', 'fold-limit']));
+
+  // All 3D coordinates must be finite and every target must be selectable via pickNearest3DTarget
+  const cam = createCamera({ yaw: 0.22, pitch: 0.14, zoom: 1.04, fov: 560 });
+  const projected = bio.targets.map((t) => ({ ...t, ...projectPoint3D(t.pos, cam, 1440, 900) }));
+  for (const tgt of projected) {
+    assert.equal(tgt.visible, true);
+    assert.ok(Number.isFinite(tgt.x) && Number.isFinite(tgt.y));
+    const hit = pickNearest3DTarget(projected, tgt.x + 1, tgt.y - 1, 30);
+    assert.equal(hit.interactiveId, tgt.interactiveId);
+  }
+
+  // Strictly zero purple/violet colors in biology or X-Ray mode
+  const xray = generateFactory3DGeometry({ stageProgress: 0.5, xrayMode: true, time: 1.2 });
+  for (const g of [bio, xray]) {
+    for (const ln of g.lines) {
+      assert.equal(isPurpleOrVioletHex(ln.color), false, `Purple/violet line color forbidden: ${ln.color}`);
+    }
+    for (const sp of g.spheres) {
+      assert.equal(isPurpleOrVioletHex(sp.color), false, `Purple/violet sphere color forbidden: ${sp.color}`);
+      if (sp.ringColor) {
+        assert.equal(isPurpleOrVioletHex(sp.ringColor), false, `Purple/violet ring color forbidden: ${sp.ringColor}`);
+      }
+    }
+  }
+});
+
+test('generateFactory3DGeometry responds dynamically to stageProgress, xrayMode, and keeps labels strictly on glowing landmarks', () => {
+  const stage1 = generateFactory3DGeometry({ stageProgress: 0.15, xrayMode: false, time: 0 });
+  const stage3 = generateFactory3DGeometry({ stageProgress: 0.92, xrayMode: false, time: 0 });
+
+  // Emerging peptide chain grows across stageProgress
+  assert.ok(stage3.spheres.length > stage1.spheres.length);
+
+  // Biology mode includes warm gold #F59E0B Pol II; X-Ray shifts Pol II cluster toward verified #2DD4BF
+  const polBio = stage1.spheres.find((s) => s.label === 'RNA Pol II');
+  const xray = generateFactory3DGeometry({ stageProgress: 0.15, xrayMode: true, time: 0 });
+  const polXray = xray.spheres.find((s) => s.label === 'RNA Pol II');
+  assert.equal(polBio.color, '#F59E0B');
+  assert.equal(polXray.color, '#2DD4BF');
+
+  // Every labeled sphere must carry glow: true (priority 1) so fullBleed never suffers background label soup
+  const labeledSpheres = stage3.spheres.filter((s) => Boolean(s.label));
+  assert.ok(labeledSpheres.length >= 3 && labeledSpheres.length <= 4);
+  for (const s of labeledSpheres) {
+    assert.equal(s.glow, true);
+  }
+});
+

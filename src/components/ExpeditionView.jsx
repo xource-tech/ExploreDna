@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { EXPEDITION_NODES, EXPEDITION_ORDER } from '../data/expeditionNodes.js';
 import { ILLUSTRATION_DATA_URLS } from '../data/illustrationDataUrls.js';
 import { CELL_IDENTITY_MATRIX, SANDBOX_TEMPLATES } from '../data/curatedLoci.js';
 import { CHROMOSOMES_T2T } from '../data/chromosomesT2T.js';
-import { EPISTEMIC_TIERS } from '../data/epistemicTiers.js';
+import { DEPTH_LENSES, EPISTEMIC_TIERS } from '../data/epistemicTiers.js';
 import { simulateLocusExpression } from '../utils/dnaEngine.js';
 import Dna3DCanvas from './Dna3DCanvas.jsx';
 
@@ -24,6 +24,47 @@ const DEFAULT_SCRUBS = {
   'single-letter-fate': 56,
   'unknome-vus-frontier': 82,
 };
+
+// Calibrated Desktop (>= 900px) anchor points on the 3D scene -> clear radial glass label positions
+const DESKTOP_CALLOUT_LAYOUT = {
+  'hs-euchromatin': { ax: 65, ay: 45, lx: 56, ly: 22, side: 'left' },
+  'hs-territories': { ax: 60, ay: 39, lx: 55, ly: 67, side: 'left' },
+  'hs-coiled-rim': { ax: 69, ay: 35, lx: 73, ly: 21, side: 'right' },
+  'hs-unknome-bodies': { ax: 70, ay: 55, lx: 73, ly: 68, side: 'right' },
+
+  'hs-telomere': { ax: 61, ay: 32, lx: 55, ly: 20, side: 'left' },
+  'hs-centromere': { ax: 66, ay: 49, lx: 56, ly: 68, side: 'left' },
+  'hs-coding-vs-repeats': { ax: 69, ay: 42, lx: 73, ly: 23, side: 'right' },
+  'hs-t2t-tail': { ax: 70, ay: 58, lx: 73, ly: 69, side: 'right' },
+
+  'hs-nucleosomes': { ax: 60, ay: 44, lx: 55, ly: 23, side: 'left' },
+  'hs-methyl-locks': { ax: 62, ay: 56, lx: 56, ly: 70, side: 'left' },
+  'hs-cohesin-ring': { ax: 67, ay: 38, lx: 73, ly: 22, side: 'right' },
+  'hs-enhancer-hub': { ax: 70, ay: 52, lx: 73, ly: 67, side: 'right' },
+
+  'hs-pol2': { ax: 64, ay: 43, lx: 57, ly: 19, side: 'left' },
+  'hs-spliceosome': { ax: 68, ay: 46.5, lx: 75, ly: 25, side: 'right' },
+  'hs-ribosome': { ax: 68.5, ay: 56.5, lx: 59, ly: 72, side: 'left' },
+  'hs-folding-limit': { ax: 72.5, ay: 50, lx: 75, ly: 66, side: 'right' },
+
+  'hs-single-rung': { ax: 62, ay: 46, lx: 56, ly: 24, side: 'left' },
+  'hs-polymer-fiber': { ax: 61, ay: 56, lx: 56, ly: 70, side: 'left' },
+  'hs-modifier-mystery': { ax: 68, ay: 36, lx: 73, ly: 22, side: 'right' },
+  'hs-red-cells': { ax: 70, ay: 58, lx: 73, ly: 68, side: 'right' },
+
+  'hs-solved-core': { ax: 61, ay: 42, lx: 56, ly: 23, side: 'left' },
+  'hs-binding-pockets': { ax: 62, ay: 56, lx: 56, ly: 70, side: 'left' },
+  'hs-unknome-mist': { ax: 69, ay: 39, lx: 73, ly: 23, side: 'right' },
+  'hs-vus-cliff': { ax: 70, ay: 58, lx: 73, ly: 69, side: 'right' },
+};
+
+// Mobile (< 900px) pulsing beacon orbs positioned cleanly in the unobstructed upper 3D field
+const MOBILE_ORB_SLOTS = [
+  { x: 22, y: 16 },
+  { x: 72, y: 18 },
+  { x: 28, y: 28 },
+  { x: 70, y: 29 },
+];
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -278,6 +319,8 @@ function buildDynamicState(nodeId, val, depthLens) {
 
 export default function ExpeditionView({
   depthLens,
+  onChangeDepthLens,
+  showInlineLens = false,
   activeNodeId,
   visitedNodeIds,
   xrayMode,
@@ -289,6 +332,7 @@ export default function ExpeditionView({
 }) {
   const simple = depthLens === 'intuition';
   const chapterRefs = useRef([]);
+  const stageRef = useRef(null);
 
   const [scrollProgress, setScrollProgress] = useState(() => {
     const idx = EXPEDITION_ORDER.indexOf(activeNodeId);
@@ -299,6 +343,32 @@ export default function ExpeditionView({
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 900 : false
   );
+  const [stageSize, setStageSize] = useState(() =>
+    typeof window !== 'undefined'
+      ? { w: window.innerWidth || 1440, h: window.innerHeight || 900 }
+      : { w: 1440, h: 900 }
+  );
+
+  // Measure sticky stage for crisp pixel-accurate cubic-Bezier SVG leader lines
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return undefined;
+
+    function syncStageSize() {
+      const w = el.clientWidth || window.innerWidth || 1440;
+      const h = el.clientHeight || window.innerHeight || 900;
+      setStageSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+    }
+
+    syncStageSize();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(syncStageSize);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', syncStageSize, { passive: true });
+    return () => window.removeEventListener('resize', syncStageSize);
+  }, []);
 
   // Sync external node jumps (e.g. clicking "Return to Zoom Story" or wordmark)
   useEffect(() => {
@@ -322,7 +392,7 @@ export default function ExpeditionView({
       if (!refs.length || !refs[0]) return;
 
       const vh = window.innerHeight || 800;
-      const probeY = window.scrollY + vh * 0.42;
+      const probeY = window.scrollY + vh * 0.08;
       const tops = refs.map((el) => (el ? el.offsetTop : 0));
 
       let nextProg = 0;
@@ -390,6 +460,20 @@ export default function ExpeditionView({
   const activeScrub = scrubValues[activeNode.id] ?? 50;
   const visibleCallout = selectedCallout?.chapterId === activeNode.id ? selectedCallout : null;
 
+  function toggleHotspotCallout(hs) {
+    setSelectedCallout((prev) =>
+      prev?.id === hs.id && prev?.chapterId === activeNode.id
+        ? null
+        : {
+            id: hs.id,
+            chapterId: activeNode.id,
+            title: simple ? hs.newcomerTitle : hs.title,
+            tier: hs.tier,
+            body: hs.detail[depthLens] || hs.detail.intuition,
+          }
+    );
+  }
+
   // Compute live 3D sceneProps driven by active chapter & its interactive thumb scrubber
   let liveSceneProps = {};
   if (activeNode.id === 'cell-root') {
@@ -421,19 +505,8 @@ export default function ExpeditionView({
       promoterMethylated: false,
     };
   } else if (activeNode.id === 'molecular-factory') {
-    const factorySim = simulateLocusExpression({
-      template: SANDBOX_TEMPLATES.hbb,
-      mutations: [],
-      switches: { promoterMethylated: false, enhancerActive: true, ctcfLoopIntact: true },
-      depthLens,
-    });
     liveSceneProps = {
-      sequence: factorySim.mutExon1,
-      rnaPeptide: factorySim.mutPeptide,
-      mutatedIndices: [],
-      spliceBroken: activeScrub >= 36 && activeScrub <= 70,
-      transcriptionRate: Math.round(45 + (activeScrub / 100) * 55),
-      tier: activeScrub > 70 ? 'unknown' : 'verified',
+      stageProgress: clamp(activeScrub / 100, 0, 1),
     };
   } else if (activeNode.id === 'single-letter-fate') {
     const isSickle = activeScrub >= 50;
@@ -464,36 +537,28 @@ export default function ExpeditionView({
     liveSceneProps = { selectedTier: globeTier };
   }
 
-  // Calibrated kinetic beacons placed strictly in the unobstructed visual zone
-  const mobileSlots = [
-    { x: 10, y: 15, left: false },
-    { x: 64, y: 19, left: true },
-    { x: 12, y: 26, left: false },
-    { x: 62, y: 30, left: true },
-  ];
-
   const visualBeacons = activeNode.hotspots.map((hs, idx) => {
-    let leftPct;
-    let topPct;
-    let isTagLeft;
+    const calloutLabel = hs.shortCallout || hs.newcomerTitle || hs.title;
     if (isMobile) {
-      const slot = mobileSlots[idx % mobileSlots.length];
-      leftPct = slot.x;
-      topPct = slot.y;
-      isTagLeft = slot.left;
-    } else {
-      leftPct = 48 + clamp((hs.x - 18) * 0.54, 4, 42);
-      topPct = 20 + clamp((hs.y - 12) * 0.68, 2, 54);
-      isTagLeft = leftPct > 74;
+      const slot = MOBILE_ORB_SLOTS[idx % MOBILE_ORB_SLOTS.length];
+      return {
+        hs,
+        calloutLabel,
+        orbX: slot.x,
+        orbY: slot.y,
+      };
     }
-    const rawLabel = simple ? hs.newcomerTitle : hs.title;
-    const maxLen = isMobile ? 20 : 28;
+    const fallbackLayout = [
+      { ax: 61, ay: 40, lx: 56, ly: 22, side: 'left' },
+      { ax: 62, ay: 56, lx: 56, ly: 69, side: 'left' },
+      { ax: 69, ay: 38, lx: 73, ly: 22, side: 'right' },
+      { ax: 70, ay: 56, lx: 73, ly: 68, side: 'right' },
+    ][idx % 4];
+    const desktopPos = DESKTOP_CALLOUT_LAYOUT[hs.id] || fallbackLayout;
     return {
       hs,
-      leftPct,
-      topPct,
-      shortLabel: rawLabel.length > maxLen ? `${rawLabel.slice(0, maxLen - 2)}…` : rawLabel,
-      isTagLeft,
+      calloutLabel,
+      ...desktopPos,
     };
   });
 
@@ -502,14 +567,14 @@ export default function ExpeditionView({
   return (
     <section className="scrolly-expedition" aria-label="Continuous Zoom Visual Expedition">
       {/* Sticky Full-Bleed Living Viewport (100dvh, zero borders) */}
-      <div className="scrolly-sticky-stage">
+      <div ref={stageRef} className="scrolly-sticky-stage">
         {/* Layer 1: Cross-Fading & Continuously Zooming Deep-Field WebP Plates */}
         <div className="scrolly-bg-plates" aria-hidden="true">
           {EXPEDITION_ORDER.map((id, idx) => {
             const node = EXPEDITION_NODES[id];
             const dist = Math.abs(scrollProgress - idx);
             const rawWeight = clamp(1 - dist, 0, 1);
-            const opacity = rawWeight * (xrayMode ? 0.22 : 0.42);
+            const opacity = rawWeight * (xrayMode ? 0.34 : 0.72);
             const scale = 1.03 + clamp(scrollProgress - idx + 0.5, 0, 1) * 0.14;
             return (
               <img
@@ -562,39 +627,119 @@ export default function ExpeditionView({
           </div>
         )}
 
-        {/* Layer 5: Floating Kinetic Hotspots inside the unobstructed molecule field */}
+        {/* Layer 5: Desktop Curved SVG Leader Lines + Micro-Labels OR Mobile Unobstructed Glowing Beacons */}
         <div className="kinetic-beacons-layer">
-          {visualBeacons.map(({ hs, leftPct, topPct, shortLabel, isTagLeft }) => {
-            const isSelected = visibleCallout?.id === hs.id;
-            return (
-              <button
-                key={hs.id}
-                id={`kinetic-beacon-${hs.id}`}
-                type="button"
-                className={`kinetic-hotspot-pin kinetic-hotspot-pin--${hs.tier} ${
-                  isSelected ? 'is-selected' : ''
-                } ${isTagLeft ? 'is-tag-left' : ''}`}
-                style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-                onClick={() =>
-                  setSelectedCallout((prev) =>
-                    prev?.id === hs.id && prev?.chapterId === activeNode.id
-                      ? null
-                      : {
-                          id: hs.id,
-                          chapterId: activeNode.id,
-                          title: simple ? hs.newcomerTitle : hs.title,
-                          tier: hs.tier,
-                          body: hs.detail[depthLens] || hs.detail.intuition,
-                        }
-                  )
-                }
-                aria-label={shortLabel}
+          {!isMobile ? (
+            <>
+              <svg
+                className="leader-lines-svg"
+                viewBox={`0 0 ${stageSize.w} ${stageSize.h}`}
+                aria-hidden="true"
               >
-                <span className="kinetic-pin-dot" />
-                <span className="kinetic-pin-label">{shortLabel}</span>
-              </button>
-            );
-          })}
+                {visualBeacons.map(({ hs, ax, ay, lx, ly }) => {
+                  const isSelected = visibleCallout?.id === hs.id;
+                  const tierColor = EPISTEMIC_TIERS[hs.tier]?.color || '#2DD4BF';
+                  const axPx = (ax / 100) * stageSize.w;
+                  const ayPx = (ay / 100) * stageSize.h;
+                  const lxPx = (lx / 100) * stageSize.w;
+                  const lyPx = (ly / 100) * stageSize.h;
+                  const dx = lxPx - axPx;
+                  const dy = lyPx - ayPx;
+                  const c1x = axPx + dx * 0.14;
+                  const c1y = ayPx + dy * 0.78;
+                  const c2x = axPx + dx * 0.58;
+                  const c2y = lyPx;
+                  const pathD = `M ${axPx.toFixed(1)} ${ayPx.toFixed(1)} C ${c1x.toFixed(
+                    1
+                  )} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${lxPx.toFixed(
+                    1
+                  )} ${lyPx.toFixed(1)}`;
+
+                  return (
+                    <g key={hs.id}>
+                      <path
+                        d={pathD}
+                        stroke={isSelected ? tierColor : 'rgba(240,247,250,0.42)'}
+                        strokeWidth={isSelected ? '1.5' : '1.15'}
+                        fill="none"
+                      />
+                      <circle
+                        cx={axPx}
+                        cy={ayPx}
+                        r="7"
+                        fill={tierColor}
+                        fillOpacity={isSelected ? '0.35' : '0.18'}
+                      />
+                      <circle
+                        cx={axPx}
+                        cy={ayPx}
+                        r="3.5"
+                        fill="#f0f7fa"
+                        stroke={tierColor}
+                        strokeWidth="1.4"
+                      />
+                    </g>
+                  );
+                })}
+              </svg>
+
+              {visualBeacons.map(({ hs, calloutLabel, ax, ay, lx, ly, side }) => {
+                const isSelected = visibleCallout?.id === hs.id;
+                return (
+                  <Fragment key={hs.id}>
+                    <button
+                      type="button"
+                      className="kinetic-anchor-hit"
+                      style={{ left: `${ax}%`, top: `${ay}%` }}
+                      onClick={() => toggleHotspotCallout(hs)}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                    />
+                    <button
+                      id={`kinetic-beacon-${hs.id}`}
+                      type="button"
+                      className={`kinetic-glass-callout kinetic-glass-callout--${hs.tier} is-side-${side} ${
+                        isSelected ? 'is-selected' : ''
+                      }`}
+                      style={{ left: `${lx}%`, top: `${ly}%` }}
+                      onClick={() => toggleHotspotCallout(hs)}
+                      aria-label={calloutLabel}
+                    >
+                      {calloutLabel}
+                    </button>
+                  </Fragment>
+                );
+              })}
+            </>
+          ) : (
+            <>
+              {!visibleCallout && !xrayMode && (
+                <div className="mobile-orb-prompt" aria-hidden="true">
+                  <span className="mobile-orb-prompt-dot" />
+                  <span>Tap glowing orbs to inspect</span>
+                </div>
+              )}
+              {visualBeacons.map(({ hs, calloutLabel, orbX, orbY }) => {
+                const isSelected = visibleCallout?.id === hs.id;
+                return (
+                  <button
+                    key={hs.id}
+                    id={`kinetic-beacon-${hs.id}`}
+                    type="button"
+                    className={`kinetic-hotspot-pin is-mobile-orb kinetic-hotspot-pin--${hs.tier} ${
+                      isSelected ? 'is-selected' : ''
+                    }`}
+                    style={{ left: `${orbX}%`, top: `${orbY}%` }}
+                    onClick={() => toggleHotspotCallout(hs)}
+                    aria-label={calloutLabel}
+                  >
+                    <span className="kinetic-pin-pulse" aria-hidden="true" />
+                    <span className="kinetic-pin-dot" />
+                  </button>
+                );
+              })}
+            </>
+          )}
         </div>
       </div>
 
@@ -657,15 +802,21 @@ export default function ExpeditionView({
           aria-hidden="true"
         />
         {SCALE_STOPS.map((stop, idx) => (
-          <button
-            key={stop.id}
-            id={`timeline-stop-${idx + 1}`}
-            type="button"
-            className={`zoom-timeline-btn ${idx === activeIdx ? 'is-active' : ''}`}
-            onClick={() => scrollToChapter(idx)}
-          >
-            {stop.timeline}
-          </button>
+          <Fragment key={stop.id}>
+            <button
+              id={`timeline-stop-${idx + 1}`}
+              type="button"
+              className={`zoom-timeline-btn ${idx === activeIdx ? 'is-active' : ''}`}
+              onClick={() => scrollToChapter(idx)}
+            >
+              {stop.timeline}
+            </button>
+            {idx < SCALE_STOPS.length - 1 && (
+              <span className="zoom-timeline-arrow" aria-hidden="true">
+                →
+              </span>
+            )}
+          </Fragment>
         ))}
       </nav>
 
@@ -676,6 +827,7 @@ export default function ExpeditionView({
           const val = scrubValues[id] ?? 50;
           const dyn = buildDynamicState(id, val, depthLens);
           const scaleText = simple && node.newcomerScale ? node.newcomerScale : node.scaleBadge;
+          const compactScale = SCALE_STOPS[idx]?.short || scaleText;
 
           let scrubberMinLabel = 'Start';
           let scrubberMaxLabel = 'End';
@@ -712,8 +864,29 @@ export default function ExpeditionView({
               <div className="scrolly-narrative">
                 <div className="scrolly-kicker-row">
                   <span className="scrolly-chapter-num mono">
-                    0{idx + 1} / 06 · {scaleText}
+                    0{idx + 1} / 06 · {showInlineLens ? compactScale : scaleText}
                   </span>
+                  {showInlineLens && onChangeDepthLens && (
+                    <div
+                      className="hud-lens-pills is-inline-kicker"
+                      role="group"
+                      aria-label="Explanation Reading Level"
+                    >
+                      {DEPTH_LENSES.map((lens) => (
+                        <button
+                          key={lens.id}
+                          id={idx === activeIdx ? `depth-lens-${lens.id}` : undefined}
+                          type="button"
+                          className={`hud-lens-btn ${depthLens === lens.id ? 'is-active' : ''}`}
+                          onClick={() => onChangeDepthLens(lens.id)}
+                          aria-pressed={depthLens === lens.id}
+                          title={lens.label}
+                        >
+                          {lens.shortLabel}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <h2 className="scrolly-headline">
@@ -806,15 +979,20 @@ export default function ExpeditionView({
                   <div className="scrubber-labels">
                     <button
                       type="button"
-                      className={`scrubber-end-btn ${val < 50 ? 'is-on' : ''}`}
+                      className={`scrubber-end-btn is-min ${val < 50 ? 'is-on' : ''}`}
                       onClick={() => updateScrub(id, 15)}
                     >
                       {scrubberMinLabel}
                     </button>
-                    <span className="scrubber-arrow" aria-hidden="true">⇄</span>
+                    <span className="scrubber-arrow" aria-hidden="true">
+                      <svg viewBox="0 0 64 12" className="scrubber-arrow-svg">
+                        <line x1="2" y1="6" x2="59" y2="6" stroke="currentColor" strokeWidth="1.4" />
+                        <polyline points="54,2 60,6 54,10" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
                     <button
                       type="button"
-                      className={`scrubber-end-btn ${val >= 50 ? 'is-on' : ''}`}
+                      className={`scrubber-end-btn is-max ${val >= 50 ? 'is-on' : ''}`}
                       onClick={() => updateScrub(id, 88)}
                     >
                       {scrubberMaxLabel}

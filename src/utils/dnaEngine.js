@@ -321,9 +321,13 @@ export function simulateLocusExpression({
           'DNA base sequence is 100% unchanged, yet dense promoter methylation blocks transcription factors and compacts chromatin.',
           `RNA output collapses to ~${transcriptionRate}%.`,
         ];
-    unconfirmedQuestions = [
-      'Environmental triggers (diet, age, cell stress) that flip specific methylation marks in individual tissues remain active research.',
-    ];
+    unconfirmedQuestions = simple
+      ? [
+          'Which life factors (age, diet, or cell stress) flip these chemical padlocks on or off in specific organs is still active research.',
+        ]
+      : [
+          'Environmental triggers (diet, age, cell stress) that flip specific methylation marks in individual tissues remain active research.',
+        ];
     whyScienceStopsHere =
       'Chromatin silencing mechanisms (DNMT methylation + histone deacetylation) are mechanistically verified, even when upstream environmental cues remain complex.';
   } else if (!activeSwitches.ctcfLoopIntact) {
@@ -435,12 +439,22 @@ export function simulateLocusExpression({
       : 'Nonsense Mutation (Premature Stop Codon)';
     tier = template.id === 'tmem254' ? 'unknown' : 'verified';
     certainFacts = [
-      `Creates an early Stop signal at block #${mutPeptide.length}, halting protein assembly early.`,
+      simple
+        ? `Creates an early "Stop" sign at building block #${mutPeptide.length}, halting protein assembly mid-sentence.`
+        : `Creates an early Stop signal at block #${mutPeptide.length}, halting protein assembly early.`,
     ];
     unconfirmedQuestions =
       template.id === 'tmem254'
-        ? ['Biological consequence of losing this Unknome protein in humans is unmapped.']
-        : ['If located near the very end of the gene, a shortened protein may behave differently than a completely missing one.'];
+        ? [
+            simple
+              ? 'Because this is a mystery "Unknome" gene, scientists still do not know what changes in the body when it is lost.'
+              : 'Biological consequence of losing this Unknome protein in humans is unmapped.',
+          ]
+        : [
+            simple
+              ? 'If the early Stop sits near the very end of the gene, the shortened protein sometimes still works partially.'
+              : 'If located near the very end of the gene, a shortened protein may behave differently than a completely missing one.',
+          ];
     whyScienceStopsHere = 'Ribosomal termination at UAA/UAG/UGA is 100% deterministic.';
   } else if (hasExonMutation && aaChangedCount === 0) {
     effectType = 'synonymous';
@@ -652,7 +666,8 @@ export function detectConsumerSnpLines(raw = '') {
   return parsed.length > 0 ? parsed : null;
 }
 
-export function analyzeRawSequence(rawInput = '') {
+export function analyzeRawSequence(rawInput = '', depthLens = 'mechanism') {
+  const simple = depthLens === 'intuition';
   const consumerSnps = detectConsumerSnpLines(rawInput);
   if (consumerSnps) {
     return {
@@ -666,7 +681,9 @@ export function analyzeRawSequence(rawInput = '') {
   if (!seq) {
     return {
       inputKind: 'empty',
-      error: 'Enter valid DNA/RNA bases (A, T, C, G, U) or a 23andMe/AncestryDNA rsID genotype line.',
+      error: simple
+        ? 'Paste A, T, C, G DNA letters or a line from a home DNA test (such as 23andMe or AncestryDNA).'
+        : 'Enter valid DNA/RNA bases (A, T, C, G, U) or a 23andMe/AncestryDNA rsID genotype line.',
     };
   }
 
@@ -684,11 +701,17 @@ export function analyzeRawSequence(rawInput = '') {
       ? Number(((cpgCount * seq.length) / (counts.C * counts.G)).toFixed(2))
       : 0;
 
-  let cpgStatus = 'Normal / Low CpG Density';
+  let cpgStatus = simple
+    ? 'Normal Scattered Letters — does not look like a packed gene "On/Off" starter switch.'
+    : 'Normal / Low CpG Density';
   if (seq.length >= 200 && gcPercent >= 50 && cpgObservedExpected >= 0.6) {
-    cpgStatus = 'Meets Gardiner-Frommer CpG Island Criteria (>=200 bp, GC >=50%, Obs/Exp >=0.60)';
+    cpgStatus = simple
+      ? 'Likely Gene "On/Off" Control Island — packed with CG switch pairs across 200+ letters (common at human gene starting lines).'
+      : 'Meets Gardiner-Frommer CpG Island Criteria (>=200 bp, GC >=50%, Obs/Exp >=0.60)';
   } else if (gcPercent >= 50 && cpgObservedExpected >= 0.6) {
-    cpgStatus = `Short CpG-Rich Patch (${seq.length} bp; needs >=200 bp to satisfy formal promoter island threshold)`;
+    cpgStatus = simple
+      ? `Short CG-Rich Patch (${seq.length} letters) — packed with CG switch pairs, though full gene starter islands usually span 200+ letters.`
+      : `Short CpG-Rich Patch (${seq.length} bp; needs >=200 bp to satisfy formal promoter island threshold)`;
   }
 
   // Structural verified motifs
@@ -705,11 +728,46 @@ export function analyzeRawSequence(rawInput = '') {
     }
   };
 
-  findAll(/(TTAGGG){2,}/g, 'Telomeric Repeat (TTAGGG)n', 'verified', 'Canonical human chromosome end-cap protecting linear chromosomes from fusion.');
-  findAll(/TATAAA/g, 'TATA Box Consensus (TATAAA)', 'correlated', 'Classic core promoter motif—only drives transcription if chromatin is open in that cell type.');
-  findAll(/AATAAA/g, 'Polyadenylation Signal (AATAAA)', 'correlated', 'Cleavage & poly-A tail addition motif near gene 3′ ends when transcribed.');
-  findAll(/(GCCACC|ACC)ATGG/g, 'Kozak Translation Start Context', 'verified', 'Optimal ribosome initiation context flanking an ATG start codon.');
-  findAll(/CAGCTG|CACGTG/g, 'E-Box Motif (CANNTG)', 'debated', 'Short motif bound by bHLH factors—occurs widely by chance and requires ChIP/ATAC proof.');
+  findAll(
+    /(TTAGGG){2,}/g,
+    simple ? 'Protective Chromosome End-Cap (TTAGGG repeats)' : 'Telomeric Repeat (TTAGGG)n',
+    'verified',
+    simple
+      ? 'Works like the plastic tip on a shoelace — stops chromosome ends from fraying or sticking together.'
+      : 'Canonical human chromosome end-cap protecting linear chromosomes from fusion.'
+  );
+  findAll(
+    /TATAAA/g,
+    simple ? 'Gene Landing Strip (TATAAA)' : 'TATA Box Consensus (TATAAA)',
+    'correlated',
+    simple
+      ? 'A classic "start copying here" signpost — though cells only use it when that DNA chapter is unlocked in a given organ.'
+      : 'Classic core promoter motif—only drives transcription if chromatin is open in that cell type.'
+  );
+  findAll(
+    /AATAAA/g,
+    simple ? 'Message End Bookmark (AATAAA)' : 'Polyadenylation Signal (AATAAA)',
+    'correlated',
+    simple
+      ? 'Tells copying machines where to finish a gene message and add a protective tail.'
+      : 'Cleavage & poly-A tail addition motif near gene 3′ ends when transcribed.'
+  );
+  findAll(
+    /(GCCACC|ACC)ATGG/g,
+    simple ? 'Clear Protein "Start" Signal (Kozak + ATG)' : 'Kozak Translation Start Context',
+    'verified',
+    simple
+      ? 'An extra-clear green light around an ATG start word telling protein builders where to begin.'
+      : 'Optimal ribosome initiation context flanking an ATG start codon.'
+  );
+  findAll(
+    /CAGCTG|CACGTG/g,
+    simple ? 'Common Switch Tag (E-Box)' : 'E-Box Motif (CANNTG)',
+    'debated',
+    simple
+      ? 'A tiny 6-letter docking pattern that pops up often by pure chance — lab experiments are needed to prove a cell actually uses it.'
+      : 'Short motif bound by bHLH factors—occurs widely by chance and requires ChIP/ATAC proof.'
+  );
 
   // Forward reading frames (+1, +2, +3)
   const rna = transcribeToRna(seq);
@@ -744,6 +802,45 @@ export function analyzeRawSequence(rawInput = '') {
     .filter((f) => f.hasStartAtg)
     .sort((a, b) => b.openPeptide.length - a.openPeptide.length)[0] || null;
 
+  const cpgDensityPlain =
+    cpgCount === 0
+      ? 'none found'
+      : cpgObservedExpected >= 0.6
+      ? 'clustered closer together than random chance'
+      : 'scattered normally';
+
+  const verifiedFindings = simple
+    ? [
+        `Exact letter count: ${seq.length} DNA letters (${gcPercent}% G+C letters, ${cpgCount} CG switch pair${cpgCount === 1 ? '' : 's'} — ${cpgDensityPlain}).`,
+        bestOrf
+          ? `Longest protein-recipe stretch (track ${bestOrf.frame}): starts at an ATG "Start" signal and runs ${bestOrf.openPeptide.length} protein building blocks (${bestOrf.openPeptide.slice(0, 20)}${bestOrf.openPeptide.length > 20 ? '…' : ''}).`
+          : 'No standard "Start" signal (ATG) found when reading these letters forward.',
+        motifs.length > 0
+          ? `Recognized DNA landmarks: ${motifs.map((m) => `${m.label} (×${m.count})`).join(', ')}.`
+          : 'No common chromosome end-caps, landing strips, or message end bookmarks spotted in this snippet.',
+      ]
+    : [
+        `Exact physical composition: ${seq.length} nt (${gcPercent}% G+C, ${cpgCount} CpG dinucleotides, Obs/Exp = ${cpgObservedExpected}).`,
+        bestOrf
+          ? `Longest forward AUG-initiated reading frame (${bestOrf.frame}): ${bestOrf.openPeptide.length} codons (${bestOrf.openPeptide.slice(0, 20)}${bestOrf.openPeptide.length > 20 ? '…' : ''}).`
+          : 'No canonical AUG start codon detected on forward strand frames +1/+2/+3.',
+        motifs.length > 0
+          ? `Detected ${motifs.map((m) => `${m.label} (×${m.count})`).join(', ')}.`
+          : 'No canonical TATA, poly-A, or telomeric repeats detected in this fragment.',
+      ];
+
+  const unknownFromLettersAlone = simple
+    ? [
+        'Which organs in your body actually leave this page of DNA open to read versus locked away in storage (like keeping a recipe book closed in a drawer).',
+        'Whether a stretch that looks like a protein recipe actually builds a real working protein in cells, or is just an inactive fossil copy or faint background static.',
+        'Whether changing a single letter here is harmful, protective, or completely harmless — that requires real hospital records and large population studies, not letters alone.',
+      ]
+    : [
+        'Which human tissues actually keep this chromatin region open (euchromatin) vs. locked shut (heterochromatin).',
+        'Whether an ORF here is translated into a functional protein or merely represents pervasive transcription / pseudogene noise.',
+        'Whether changing a single base here is pathogenic, protective, or completely benign—requiring population biobanks (gnomAD) and clinical/functional assays.',
+      ];
+
   return {
     inputKind: 'dna',
     sanitized,
@@ -758,19 +855,7 @@ export function analyzeRawSequence(rawInput = '') {
     motifs,
     frames,
     bestOrf,
-    verifiedFindings: [
-      `Exact physical composition: ${seq.length} nt (${gcPercent}% G+C, ${cpgCount} CpG dinucleotides, Obs/Exp = ${cpgObservedExpected}).`,
-      bestOrf
-        ? `Longest forward AUG-initiated reading frame (${bestOrf.frame}): ${bestOrf.openPeptide.length} codons (${bestOrf.openPeptide.slice(0, 20)}${bestOrf.openPeptide.length > 20 ? '…' : ''}).`
-        : 'No canonical AUG start codon detected on forward strand frames +1/+2/+3.',
-      motifs.length > 0
-        ? `Detected ${motifs.map((m) => `${m.label} (×${m.count})`).join(', ')}.`
-        : 'No canonical TATA, poly-A, or telomeric repeats detected in this fragment.',
-    ],
-    unknownFromLettersAlone: [
-      'Which human tissues actually keep this chromatin region open (euchromatin) vs. locked shut (heterochromatin).',
-      'Whether an ORF here is translated into a functional protein or merely represents pervasive transcription / pseudogene noise.',
-      'Whether changing a single base here is pathogenic, protective, or completely benign—requiring population biobanks (gnomAD) and clinical/functional assays.',
-    ],
+    verifiedFindings,
+    unknownFromLettersAlone,
   };
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import {
   PRESET_GENES,
   PRESET_VARIANTS,
@@ -37,7 +37,10 @@ export default function InspectorView({
   const [result, setResult] = useState(() => {
     const initMode = initialRequest?.mode || 'gene';
     const initQuery = initialRequest?.query || 'BRCA1';
-    if (initMode === 'sequence') return analyzeRawSequence(initQuery).inputKind === 'empty' ? null : { kind: 'sequence', report: analyzeRawSequence(initQuery) };
+    if (initMode === 'sequence') {
+      const seqReport = analyzeRawSequence(initQuery, depthLens);
+      return seqReport.inputKind === 'empty' ? null : { kind: 'sequence', rawInput: initQuery };
+    }
     return getInstantCuratedPreview(initMode, initQuery);
   });
   const requestSeqRef = useRef(0);
@@ -51,8 +54,8 @@ export default function InspectorView({
     setErrorMsg('');
     setAutoSwitchNotice('');
     if (nextMode === 'sequence') {
-      const seqReport = analyzeRawSequence(nextQuery);
-      setResult(seqReport.inputKind === 'empty' ? null : { kind: 'sequence', report: seqReport });
+      const seqReport = analyzeRawSequence(nextQuery, depthLens);
+      setResult(seqReport.inputKind === 'empty' ? null : { kind: 'sequence', rawInput: nextQuery });
       setLoading(false);
       setRefreshingLive(false);
     } else {
@@ -62,6 +65,11 @@ export default function InspectorView({
       setRefreshingLive(Boolean(instant));
     }
   }
+
+  const sequenceReport = useMemo(() => {
+    if (!result || result.kind !== 'sequence') return null;
+    return analyzeRawSequence(result.rawInput, depthLens);
+  }, [result, depthLens]);
 
   function detectEffectiveMode(currentMode, rawVal) {
     const v = String(rawVal || '').trim();
@@ -88,13 +96,13 @@ export default function InspectorView({
     if (targetMode === 'sequence') {
       setLoading(false);
       setRefreshingLive(false);
-      const seqReport = analyzeRawSequence(val);
+      const seqReport = analyzeRawSequence(val, depthLens);
       if (reqId !== requestSeqRef.current) return;
       if (seqReport.inputKind === 'empty') {
         setErrorMsg(seqReport.error);
         setResult(null);
       } else {
-        setResult({ kind: 'sequence', report: seqReport });
+        setResult({ kind: 'sequence', rawInput: val });
       }
       return;
     }
@@ -262,7 +270,7 @@ export default function InspectorView({
           </span>
         </div>
         <svg viewBox="0 0 760 58" className="locus-track-svg" role="img" aria-label={`${gene.symbol} exon structure`}>
-          <line x1="12" y1="29" x2="748" y2="29" stroke="#6B727D" strokeWidth="2" />
+          <line x1="12" y1="29" x2="748" y2="29" stroke="#688294" strokeWidth="2" />
           {exons.map((ex) => {
             const relX = ((ex.start - gene.start) / span) * 736;
             const relW = Math.max(3, ((ex.end - ex.start) / span) * 736);
@@ -274,7 +282,7 @@ export default function InspectorView({
                 width={relW}
                 height="32"
                 rx="2"
-                fill={gene.tier === 'unknown' ? '#9A3F2A' : '#156E56'}
+                fill={gene.tier === 'unknown' ? '#F26444' : '#2DD4BF'}
               >
                 <title>{`Exon ${ex.rank}: ${ex.length} bp`}</title>
               </rect>
@@ -498,7 +506,7 @@ export default function InspectorView({
                 key={s.id}
                 id={`preset-${s.id}`}
                 type="button"
-                className="pill-filter"
+                className={`pill-filter ${inputText.trim() === s.sequence.trim() ? 'is-active' : ''}`}
                 onClick={() => {
                   setInputText(s.sequence);
                   executeInspection('sequence', s.sequence);
@@ -623,7 +631,11 @@ export default function InspectorView({
               ) : (
                 <p style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
                   {result.clinvarCounts.vus > 0
-                    ? `ClinVar lists ${result.clinvarCounts.vus.toLocaleString()} Variants of Uncertain Significance (VUS) whose health impact cannot yet be verified.`
+                    ? isNewcomer
+                      ? `Hospital records list ${result.clinvarCounts.vus.toLocaleString()} Uncertain differences (VUS) in ${result.symbol} whose health impact still cannot be verified.`
+                      : `ClinVar lists ${result.clinvarCounts.vus.toLocaleString()} Variants of Uncertain Significance (VUS) whose health impact cannot yet be verified.`
+                    : isNewcomer
+                    ? 'Which organs keep this gene unlocked, backup versions it builds, and rare patient differences remain under active study.'
                     : 'Cell-type regulatory wiring, non-canonical isoforms, and rare patient missense consequences remain under active investigation.'}
                 </p>
               )}
@@ -660,7 +672,7 @@ export default function InspectorView({
                 Gene: <strong>{result.geneSymbol}</strong> · Chr {result.chromosome}
                 {result.positionGrch38 ? `:${result.positionGrch38.toLocaleString()} (GRCh38)` : ''} ·{' '}
                 {isNewcomer ? 'Letter Swap:' : 'Alleles:'} <strong>{result.alleles}</strong> · Effect:{' '}
-                <strong>{result.consequence}</strong>
+                <strong>{isNewcomer ? String(result.consequence || '').replace(/_/g, ' ') : result.consequence}</strong>
               </div>
             </div>
             <div style={{ textAlign: 'right' }}>
@@ -690,7 +702,7 @@ export default function InspectorView({
                 {isNewcomer ? 'Hospital Lab Reports (ClinVar)' : 'ClinVar Lab Assertions & Review Evidence'}
               </div>
               <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', marginBottom: '8px' }}>
-                <strong>Review Status:</strong> {result.reviewStatusLabel}
+                <strong>{isNewcomer ? 'Evidence Check:' : 'Review Status:'}</strong> {result.reviewStatusLabel}
               </p>
               {result.clinvarEntries.length > 0 ? (
                 <ul className="fact-list">
@@ -744,7 +756,9 @@ export default function InspectorView({
                 </ul>
               ) : (
                 <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                  No genome-wide significant trait links reported.
+                  {isNewcomer
+                    ? 'No large population study trait links reported yet.'
+                    : 'No genome-wide significant trait links reported.'}
                 </p>
               )}
             </div>
@@ -753,31 +767,41 @@ export default function InspectorView({
       )}
 
       {/* RAW DNA / FASTA / 23ANDME REPORT */}
-      {result && result.kind === 'sequence' && result.report.inputKind === 'consumer_snp' && (
+      {sequenceReport && sequenceReport.inputKind === 'consumer_snp' && (
         <div className="sheet-panel" aria-live="polite">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
             <div>
-              <h3>Parsed Consumer DNA Genotype Lines (23andMe / Ancestry Format)</h3>
+              <h3>
+                {isNewcomer
+                  ? 'Plain-English Home DNA Test Breakdown (23andMe / Ancestry)'
+                  : 'Parsed Consumer DNA Genotype Lines (23andMe / Ancestry Format)'}
+              </h3>
               <p style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
-                Detected {result.report.snps.length} SNP genotype row(s). Click “Check This Variant” on any row to see what science proves versus guesses.
+                {isNewcomer
+                  ? `Found ${sequenceReport.snps.length} genetic marker row(s). Click “Check This Variant” on any row to see what science proves versus what stays uncertain.`
+                  : `Detected ${sequenceReport.snps.length} SNP genotype row(s). Click “Check This Variant” on any row to see what science proves versus guesses.`}
               </p>
             </div>
-            <TierBadge tier="correlated" depthLens={depthLens} customLabel="SNP Array Parser" />
+            <TierBadge
+              tier="correlated"
+              depthLens={depthLens}
+              customLabel={isNewcomer ? 'Home DNA Marker Reader' : 'SNP Array Parser'}
+            />
           </div>
 
           <div style={{ overflowX: 'auto' }}>
             <table className="cell-table">
               <thead>
                 <tr>
-                  <th>rsID</th>
+                  <th>{isNewcomer ? 'Marker ID (rsID)' : 'rsID'}</th>
                   <th>Chromosome</th>
-                  <th>Position</th>
+                  <th>{isNewcomer ? 'DNA Address' : 'Position'}</th>
                   <th>Your Letters</th>
-                  <th>Check Live Evidence</th>
+                  <th>{isNewcomer ? 'See What Science Knows' : 'Check Live Evidence'}</th>
                 </tr>
               </thead>
               <tbody>
-                {result.report.snps.map((row, idx) => (
+                {sequenceReport.snps.map((row, idx) => (
                   <tr key={`${row.rsid}-${idx}`}>
                     <td className="mono"><strong>{row.rsid}</strong></td>
                     <td className="mono">Chr {row.chromosome}</td>
@@ -805,14 +829,18 @@ export default function InspectorView({
         </div>
       )}
 
-      {result && result.kind === 'sequence' && result.report.inputKind === 'dna' && (
+      {sequenceReport && sequenceReport.inputKind === 'dna' && (
         <div className="sheet-panel" aria-live="polite">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
             <div>
-              <h3>Raw DNA Sequence Analysis ({result.report.length.toLocaleString()} letters)</h3>
-              {result.report.sanitized.header && (
+              <h3>
+                {isNewcomer
+                  ? `Plain-English DNA Snippet Breakdown (${sequenceReport.length.toLocaleString()} letters)`
+                  : `Raw DNA Sequence Analysis (${sequenceReport.length.toLocaleString()} letters)`}
+              </h3>
+              {sequenceReport.sanitized.header && (
                 <div className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-                  Sequence Header: {result.report.sanitized.header}
+                  {isNewcomer ? 'Snippet Label:' : 'Sequence Header:'} {sequenceReport.sanitized.header}
                 </div>
               )}
             </div>
@@ -820,7 +848,7 @@ export default function InspectorView({
               id="inspector-load-sandbox-btn"
               type="button"
               className="btn-primary"
-              onClick={() => onSendSequenceToSandbox(result.report.sanitized.sequence)}
+              onClick={() => onSendSequenceToSandbox(sequenceReport.sanitized.sequence)}
             >
               Load into DNA Lab →
             </button>
@@ -828,25 +856,64 @@ export default function InspectorView({
 
           <div className="recessed-well" style={{ marginBottom: '14px' }}>
             <div className="mono" style={{ display: 'flex', flexWrap: 'wrap', gap: '18px', fontSize: '0.84rem' }}>
-              <span>A: <strong>{result.report.counts.A}</strong></span>
-              <span>T: <strong>{result.report.counts.T}</strong></span>
-              <span>C: <strong>{result.report.counts.C}</strong></span>
-              <span>G: <strong>{result.report.counts.G}</strong></span>
-              <span>GC%: <strong>{result.report.gcPercent}%</strong></span>
-              <span>CpG Obs/Exp: <strong>{result.report.cpgObservedExpected}</strong></span>
+              <span>A: <strong>{sequenceReport.counts.A}</strong></span>
+              <span>T: <strong>{sequenceReport.counts.T}</strong></span>
+              <span>C: <strong>{sequenceReport.counts.C}</strong></span>
+              <span>G: <strong>{sequenceReport.counts.G}</strong></span>
+              <span>{isNewcomer ? 'G+C Share:' : 'GC%:'} <strong>{sequenceReport.gcPercent}%</strong></span>
+              <span>
+                {isNewcomer ? 'CG Switch Pairs:' : 'CpG Obs/Exp:'}{' '}
+                <strong>
+                  {isNewcomer ? sequenceReport.cpgCount : sequenceReport.cpgObservedExpected}
+                </strong>
+              </span>
             </div>
             <div style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', marginTop: '6px' }}>
-              <strong>Promoter Cluster Check:</strong> {result.report.cpgStatus}
+              <strong>{isNewcomer ? 'Gene Starter Switch Check:' : 'Promoter Cluster Check:'}</strong>{' '}
+              {sequenceReport.cpgStatus}
             </div>
+            {isNewcomer && (
+              <div
+                style={{
+                  marginTop: '10px',
+                  paddingTop: '10px',
+                  borderTop: '1px solid var(--rule-hairline)',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+                  gap: '8px',
+                  fontSize: '0.78rem',
+                  color: 'var(--ink-secondary)',
+                }}
+              >
+                <div>
+                  <strong style={{ color: 'var(--ink-primary)' }}>A / T / C / G Letters:</strong>{' '}
+                  The 4 chemical letters of DNA (<span className="mono">A↔T</span>, <span className="mono">C↔G</span>).
+                </div>
+                <div>
+                  <strong style={{ color: 'var(--ink-primary)' }}>G+C Share:</strong>{' '}
+                  Percent of stronger <span className="mono">G</span>/<span className="mono">C</span> letters (gene hubs often exceed 50%).
+                </div>
+                <div>
+                  <strong style={{ color: 'var(--ink-primary)' }}>CG Switch Pairs:</strong>{' '}
+                  Adjacent <span className="mono">C+G</span> pairs where cells snap chemical &ldquo;Off&rdquo; padlocks.
+                </div>
+                <div>
+                  <strong style={{ color: 'var(--ink-primary)' }}>Gene Starter Switch Check:</strong>{' '}
+                  Dense <span className="mono">CG</span> clusters (200+ letters) often flag a gene&apos;s starting line.
+                </div>
+              </div>
+            )}
           </div>
 
-          {result.report.motifs.length > 0 && (
+          {sequenceReport.motifs.length > 0 && (
             <div className="recessed-well" style={{ marginBottom: '14px' }}>
-              <div className="editorial-kicker">Detected Sequence Patterns</div>
+              <div className="editorial-kicker">
+                {isNewcomer ? 'Recognized DNA Landmarks' : 'Detected Sequence Patterns'}
+              </div>
               <ul className="fact-list">
-                {result.report.motifs.map((m, i) => (
+                {sequenceReport.motifs.map((m, i) => (
                   <li key={i}>
-                    <strong>{m.label}</strong> (×{m.count} at letter {m.positions.join(', ')}) — {m.explanation}
+                    <strong>{m.label}</strong> (×{m.count} at {isNewcomer ? 'letter' : 'bp'} {m.positions.join(', ')}) — {m.explanation}
                   </li>
                 ))}
               </ul>
@@ -856,13 +923,14 @@ export default function InspectorView({
           <div className="recessed-well" style={{ marginBottom: '14px' }}>
             <div className="editorial-kicker">
               {isNewcomer
-                ? 'All 3 Possible Ways Ribosomes Read These Letters (+1 / +2 / +3)'
+                ? 'All 3 Possible Ways Cells Read These Letters (+1 / +2 / +3)'
                 : 'Forward 3-Frame Translation Preview (+1 / +2 / +3)'}
             </div>
             <div style={{ display: 'grid', gap: '6px', marginTop: '6px' }}>
-              {result.report.frames.map((f) => (
+              {sequenceReport.frames.map((f) => (
                 <div key={f.frame} className="mono" style={{ fontSize: '0.78rem' }}>
-                  <strong>Frame {f.frame}:</strong> {f.previewAa || '(too short)'}{' '}
+                  <strong>{isNewcomer ? `Track ${f.frame}:` : `Frame ${f.frame}:`}</strong>{' '}
+                  {f.previewAa || '(too short)'}{' '}
                   {f.hasStartAtg ? `[Start Signal at #${f.firstAtgCodonPos}]` : '[No Start Signal]'}
                 </div>
               ))}
@@ -875,7 +943,7 @@ export default function InspectorView({
                 {isNewcomer ? 'Proven Straight From the Letters' : 'Tier 1 · Deterministically Verified From Letters'}
               </div>
               <ul className="fact-list">
-                {result.report.verifiedFindings.map((f, i) => (
+                {sequenceReport.verifiedFindings.map((f, i) => (
                   <li key={i}>{f}</li>
                 ))}
               </ul>
@@ -885,7 +953,7 @@ export default function InspectorView({
                 {isNewcomer ? 'What Letters Alone Cannot Tell You' : 'Tier 4 · What Sequence Letters Alone Cannot Tell You'}
               </div>
               <ul className="fact-list">
-                {result.report.unknownFromLettersAlone.map((u, i) => (
+                {sequenceReport.unknownFromLettersAlone.map((u, i) => (
                   <li key={i}>{u}</li>
                 ))}
               </ul>

@@ -890,3 +890,519 @@ export function generateFrontierGlobe3DGeometry({ selectedTier = null, time = 0 
 
   return { lines, spheres, targets };
 }
+
+export function generateFactory3DGeometry({
+  stageProgress = 0.5,
+  xrayMode = false,
+  time = 0,
+} = {}) {
+  const p = Number.isFinite(stageProgress) ? Math.max(0, Math.min(1, stageProgress)) : 0.5;
+  const lines = [];
+  const spheres = [];
+  const targets = [];
+
+  const polFocus = Math.max(0.25, 1 - Math.abs(p - 0.18) * 1.5);
+  const spliceFocus = Math.max(0.25, 1 - Math.abs(p - 0.52) * 1.6);
+  const riboFocus = Math.max(0.25, 1 - Math.abs(p - 0.85) * 1.5);
+
+  // Orthonormal frame for sweeping diagonal DNA double helix (upper-left -> lower-right)
+  const rawU = { x: 0.78, y: 0.56, z: 0.28 };
+  const lenU = Math.hypot(rawU.x, rawU.y, rawU.z);
+  const u = { x: rawU.x / lenU, y: rawU.y / lenU, z: rawU.z / lenU };
+  const rawV1 = { x: -u.y, y: u.x, z: 0 };
+  const lenV1 = Math.hypot(rawV1.x, rawV1.y);
+  const v1 = { x: rawV1.x / lenV1, y: rawV1.y / lenV1, z: 0 };
+  const v2 = {
+    x: u.y * v1.z - u.z * v1.y,
+    y: u.z * v1.x - u.x * v1.z,
+    z: u.x * v1.y - u.y * v1.x,
+  };
+
+  const addVec = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
+  const scaleVec = (v, s) => ({ x: v.x * s, y: v.y * s, z: v.z * s });
+
+  const helixSteps = 52;
+  const startS = -255;
+  const stepS = 10;
+  const baseCodes = ['A', 'T', 'G', 'C', 'G', 'A', 'T', 'C', 'A', 'G', 'C', 'T'];
+  let prevP1 = null;
+  let prevP2 = null;
+
+  for (let i = 0; i < helixSteps; i += 1) {
+    const s = startS + i * stepS;
+    const swoop1 = Math.sin(s * 0.013 + 0.4) * 20;
+    const swoop2 = Math.cos(s * 0.011 - 0.3) * 15;
+    const axisPt = addVec(
+      scaleVec(u, s),
+      addVec(scaleVec(v1, swoop1), scaleVec(v2, swoop2))
+    );
+
+    // Transcription bubble centered inside Pol II (s ~ -34)
+    const dBubble = (s + 34) / 22;
+    const bubbleWeight = Math.exp(-(dBubble * dBubble));
+    const helixR = 19 + bubbleWeight * 17 * (0.86 + 0.24 * polFocus);
+    const twist = s * 0.145 + time * 0.28;
+    const strandOffset = 2.42;
+
+    const p1 = addVec(
+      axisPt,
+      addVec(scaleVec(v1, Math.cos(twist) * helixR), scaleVec(v2, Math.sin(twist) * helixR))
+    );
+    const p2 = addVec(
+      axisPt,
+      addVec(
+        scaleVec(v1, Math.cos(twist + strandOffset) * helixR),
+        scaleVec(v2, Math.sin(twist + strandOffset) * helixR)
+      )
+    );
+    const mid = {
+      x: (p1.x + p2.x) * 0.5,
+      y: (p1.y + p2.y) * 0.5,
+      z: (p1.z + p2.z) * 0.5,
+    };
+
+    const isDistal = Math.abs(s) > 110;
+    const strand1Color = xrayMode
+      ? isDistal
+        ? PALETTE_3D.debated
+        : PALETTE_3D.verified
+      : '#2DD4BF';
+    const strand2Color = xrayMode
+      ? isDistal
+        ? PALETTE_3D.unknown
+        : PALETTE_3D.correlated
+      : '#E87A54';
+
+    if (prevP1) {
+      lines.push({
+        p1: prevP1,
+        p2: p1,
+        color: strand1Color,
+        width: 3.1,
+        alpha: 0.84,
+      });
+    }
+    if (prevP2) {
+      lines.push({
+        p1: prevP2,
+        p2: p2,
+        color: strand2Color,
+        width: 2.9,
+        alpha: 0.8,
+      });
+    }
+    prevP1 = p1;
+    prevP2 = p2;
+
+    const base = baseCodes[i % baseCodes.length];
+    const comp = complementBase(base);
+    const bColor1 = xrayMode ? strand1Color : PALETTE_3D.bases[base] || PALETTE_3D.verified;
+    const bColor2 = xrayMode ? strand2Color : PALETTE_3D.bases[comp] || PALETTE_3D.debated;
+
+    if (bubbleWeight < 0.42) {
+      lines.push({ p1, p2: mid, color: bColor1, width: 2.0, alpha: 0.78 });
+      lines.push({ p1: mid, p2, color: bColor2, width: 2.0, alpha: 0.78 });
+    } else {
+      // Open unzipped DNA base stubs inside the active Pol II transcription bubble
+      const stub1 = {
+        x: p1.x + (mid.x - p1.x) * 0.36,
+        y: p1.y + (mid.y - p1.y) * 0.36,
+        z: p1.z + (mid.z - p1.z) * 0.36,
+      };
+      const stub2 = {
+        x: p2.x + (mid.x - p2.x) * 0.36,
+        y: p2.y + (mid.y - p2.y) * 0.36,
+        z: p2.z + (mid.z - p2.z) * 0.36,
+      };
+      lines.push({ p1, p2: stub1, color: bColor1, width: 2.4, alpha: 0.92, glow: true });
+      lines.push({ p1: p2, p2: stub2, color: bColor2, width: 2.4, alpha: 0.92, glow: true });
+    }
+
+    spheres.push({
+      pos: p1,
+      radius: bubbleWeight >= 0.42 ? 4.8 : 3.6,
+      color: bColor1,
+      alpha: 0.9,
+      softCore: true,
+    });
+    spheres.push({
+      pos: p2,
+      radius: bubbleWeight >= 0.42 ? 4.8 : 3.5,
+      color: bColor2,
+      alpha: 0.88,
+      softCore: true,
+    });
+  }
+
+  // Helper to assemble volumetric cryo-EM style macromolecular lobes
+  function addMolecularCluster({
+    subcenters,
+    palette,
+    baseRadius,
+    spheresPerSub = 7,
+    pulse = 0.5,
+    seed = 1,
+    alpha = 0.96,
+    glowShell = false,
+  }) {
+    subcenters.forEach((sc, scIdx) => {
+      for (let k = 0; k < spheresPerSub; k += 1) {
+        const phi = Math.acos(1 - (2 * (k + 0.5)) / spheresPerSub);
+        const theta = k * 2.399963 + scIdx * 1.4 + seed;
+        const spread = baseRadius * (0.45 + 0.42 * Math.sin(k * 2.17 + scIdx + seed));
+        const breathe = Math.sin(time * 1.3 + k * 0.8 + seed) * 1.1;
+        const pos = {
+          x: sc.x + Math.sin(phi) * Math.cos(theta) * (spread + breathe),
+          y: sc.y + Math.cos(phi) * (spread + breathe) * 0.92,
+          z: sc.z + Math.sin(phi) * Math.sin(theta) * (spread + breathe),
+        };
+        const rJitter = 0.72 + 0.52 * ((Math.sin(k * 3.1 + scIdx * 1.9 + seed) + 1) * 0.5);
+        const colorIdx = (k + scIdx) % palette.length;
+        const isOuterHighlight = k % 3 === 0;
+        spheres.push({
+          pos,
+          radius: baseRadius * rJitter,
+          color: palette[colorIdx],
+          alpha,
+          softCore: true,
+          glow: glowShell && isOuterHighlight,
+          haloScale: 2.3 + pulse * 0.55,
+        });
+      }
+    });
+  }
+
+  // Upstream & downstream DNA accessory clamps along the diagonal helix
+  addMolecularCluster({
+    subcenters: [{ x: -106, y: -76, z: -26 }],
+    palette: xrayMode ? ['#0D9488', '#2DD4BF', '#5EEAD4'] : ['#B45309', '#D97706', '#F59E0B', '#FBBF24'],
+    baseRadius: 11,
+    spheresPerSub: 7,
+    pulse: 0.3,
+    seed: 11,
+    alpha: 0.92,
+  });
+  addMolecularCluster({
+    subcenters: [{ x: 124, y: 88, z: 36 }],
+    palette: xrayMode ? ['#0D9488', '#2DD4BF', '#F59E0B'] : ['#0F766E', '#2DD4BF', '#F59E0B', '#FBBF24'],
+    baseRadius: 10.5,
+    spheresPerSub: 7,
+    pulse: 0.3,
+    seed: 19,
+    alpha: 0.9,
+  });
+
+  // 1. Warm Gold RNA Pol II Lobe (#F59E0B)
+  const polPalette = xrayMode
+    ? ['#0F766E', '#0D9488', '#2DD4BF', '#5EEAD4', '#99F6E4']
+    : ['#B45309', '#D97706', '#F59E0B', '#FBBF24', '#FCD34D'];
+  addMolecularCluster({
+    subcenters: [
+      { x: -46, y: -24, z: 18 },
+      { x: -26, y: -18, z: 2 },
+      { x: -32, y: -2, z: 20 },
+      { x: -16, y: -34, z: 10 },
+    ],
+    palette: polPalette,
+    baseRadius: 16.5,
+    spheresPerSub: 7,
+    pulse: polFocus,
+    seed: 3,
+    glowShell: true,
+  });
+  const polTargetPos = { x: -32, y: -18, z: 14 };
+  spheres.push({
+    pos: polTargetPos,
+    radius: 13.5,
+    color: xrayMode ? PALETTE_3D.verified : '#F59E0B',
+    alpha: 0.96,
+    softCore: true,
+    glow: true,
+    haloScale: 3.0 + polFocus * 0.5,
+    label: 'RNA Pol II',
+    ringColor: polFocus > 0.65 ? PALETTE_3D.ivory : null,
+  });
+  targets.push({
+    kind: 'pol2',
+    interactiveId: 'factory-pol2',
+    tier: 'verified',
+    title: 'RNA Polymerase II (Pol II)',
+    subtitle: 'Unzips ~14 bp of DNA and writes a live pre-mRNA copy at ~2,000 letters/min',
+    pos: polTargetPos,
+    hitRadius: 28,
+  });
+
+  // 2. Bioluminescent Emerald Spliceosome Subunit (#2DD4BF)
+  const splicePalette = xrayMode
+    ? ['#0D9488', '#14B8A6', '#2DD4BF', '#5EEAD4', '#38BDF8']
+    : ['#0F766E', '#14B8A6', '#10B981', '#2DD4BF', '#5EEAD4'];
+  addMolecularCluster({
+    subcenters: [
+      { x: 8, y: 6, z: 26 },
+      { x: 24, y: 18, z: 16 },
+      { x: 16, y: -6, z: 18 },
+    ],
+    palette: splicePalette,
+    baseRadius: 15.2,
+    spheresPerSub: 7,
+    pulse: spliceFocus,
+    seed: 7,
+    glowShell: true,
+  });
+  const spliceTargetPos = { x: 18, y: 10, z: 24 };
+  spheres.push({
+    pos: spliceTargetPos,
+    radius: 12.5,
+    color: '#2DD4BF',
+    alpha: 0.96,
+    softCore: true,
+    glow: true,
+    haloScale: 2.9 + spliceFocus * 0.5,
+    label: 'Spliceosome',
+    ringColor: spliceFocus > 0.65 ? PALETTE_3D.ivory : null,
+  });
+  targets.push({
+    kind: 'spliceosome',
+    interactiveId: 'factory-spliceosome',
+    tier: 'verified',
+    title: 'Spliceosome (GT…AG Scissors)',
+    subtitle: 'Spots exact 5′ GT and 3′ AG markers to cut out non-coding intron lariats',
+    pos: spliceTargetPos,
+    hitRadius: 26,
+  });
+
+  // 3. Bioluminescent Emerald 80S Ribosome Subunit (#2DD4BF / #10B981 / #38BDF8)
+  const riboPalette = ['#0D9488', '#10B981', '#2DD4BF', '#38BDF8', '#5EEAD4'];
+  addMolecularCluster({
+    subcenters: [
+      { x: 16, y: 54, z: -4 },
+      { x: 36, y: 60, z: -18 },
+      { x: 22, y: 72, z: -8 },
+    ],
+    palette: riboPalette,
+    baseRadius: 15.0,
+    spheresPerSub: 7,
+    pulse: riboFocus,
+    seed: 13,
+    glowShell: true,
+  });
+  const riboTargetPos = { x: 26, y: 58, z: -12 };
+  spheres.push({
+    pos: riboTargetPos,
+    radius: 12.5,
+    color: '#2DD4BF',
+    alpha: 0.96,
+    softCore: true,
+    glow: true,
+    haloScale: 2.9 + riboFocus * 0.5,
+    label: 'Ribosome',
+    ringColor: riboFocus > 0.65 ? PALETTE_3D.ivory : null,
+  });
+  targets.push({
+    kind: 'ribosome',
+    interactiveId: 'factory-ribosome',
+    tier: 'verified',
+    title: '80S Ribosome (Protein Builder)',
+    subtitle: 'Reads 3-letter mRNA codons to snap amino-acid beads into proteins',
+    pos: riboTargetPos,
+    hitRadius: 26,
+  });
+
+  // 4. Coral-Terracotta Excised Intron Lariat & Uncharted Mist (#F26444)
+  addMolecularCluster({
+    subcenters: [
+      { x: 56, y: 4, z: 8 },
+      { x: 70, y: 14, z: -2 },
+    ],
+    palette: ['#C2410C', '#EA580C', '#F26444', '#FB923C', '#FDBA74'],
+    baseRadius: 13.5,
+    spheresPerSub: 7,
+    pulse: spliceFocus,
+    seed: 23,
+    alpha: 0.92,
+    glowShell: true,
+  });
+
+  // Animated coral excised intron lariat lasso emerging at splice site
+  const lariatSegs = 16;
+  const lariatDrift = p * 18 + Math.sin(time * 1.2) * 3;
+  const lariatCenter = { x: 64 + lariatDrift, y: -12, z: 16 };
+  const lariatRadius = 18 + spliceFocus * 5;
+  let prevLariat = { x: 26, y: 10, z: 22 };
+  for (let k = 0; k <= lariatSegs; k += 1) {
+    const a = (k / lariatSegs) * Math.PI * 2;
+    const pt = {
+      x: lariatCenter.x + Math.cos(a) * lariatRadius,
+      y: lariatCenter.y + Math.sin(a) * lariatRadius * 0.78,
+      z: lariatCenter.z + Math.sin(a * 2 + time * 0.8) * 9,
+    };
+    lines.push({
+      p1: prevLariat,
+      p2: pt,
+      color: '#F26444',
+      width: 2.6,
+      alpha: 0.58 + spliceFocus * 0.34,
+      glow: true,
+    });
+    if (k % 2 === 0) {
+      spheres.push({
+        pos: pt,
+        radius: 3.3,
+        color: k % 4 === 0 ? '#FB923C' : '#F26444',
+        alpha: 0.78,
+        glow: spliceFocus > 0.5,
+        softCore: true,
+      });
+    }
+    prevLariat = pt;
+  }
+
+  // Soft translucent coral-terracotta mist particles (pervasive RNA / dark genome haze)
+  for (let m = 0; m < 9; m += 1) {
+    const phase = time * 0.45 + m * 0.82;
+    spheres.push({
+      pos: {
+        x: 74 + Math.cos(phase) * 20 + (m % 3) * 8,
+        y: -18 + Math.sin(phase * 1.1) * 26,
+        z: -8 + Math.sin(phase * 0.7 + m) * 20,
+      },
+      radius: 4.5 + (m % 3) * 2.1,
+      color: m % 2 === 0 ? '#F26444' : '#FB923C',
+      alpha: 0.24 + ((m % 3) * 0.08),
+      glow: true,
+      haloScale: 2.6,
+      softCore: true,
+    });
+  }
+
+  // 5. Glowing Live RNA Strand Streaming from Pol II -> Spliceosome -> Ribosome
+  const rnaControlPts = [
+    { x: -46, y: -24, z: 10 },
+    { x: -16, y: -28, z: 34 },
+    { x: 16, y: 8, z: 28 },
+    { x: 26, y: 52, z: -6 },
+  ];
+  const sampleCubic = (pts, tNorm) => {
+    const inv = 1 - tNorm;
+    return {
+      x:
+        inv ** 3 * pts[0].x +
+        3 * inv ** 2 * tNorm * pts[1].x +
+        3 * inv * tNorm ** 2 * pts[2].x +
+        tNorm ** 3 * pts[3].x,
+      y:
+        inv ** 3 * pts[0].y +
+        3 * inv ** 2 * tNorm * pts[1].y +
+        3 * inv * tNorm ** 2 * pts[2].y +
+        tNorm ** 3 * pts[3].y,
+      z:
+        inv ** 3 * pts[0].z +
+        3 * inv ** 2 * tNorm * pts[1].z +
+        3 * inv * tNorm ** 2 * pts[2].z +
+        tNorm ** 3 * pts[3].z,
+    };
+  };
+
+  const rnaSegs = 22;
+  let prevRna = null;
+  for (let r = 0; r <= rnaSegs; r += 1) {
+    const tNorm = r / rnaSegs;
+    const basePt = sampleCubic(rnaControlPts, tNorm);
+    const pt = {
+      x: basePt.x + Math.sin(tNorm * 14 - time * 2.2) * 3.5,
+      y: basePt.y + Math.cos(tNorm * 12 - time * 2.2) * 3.2,
+      z: basePt.z + Math.sin(tNorm * 10 - time * 1.8) * 3.5,
+    };
+    const rnaColor = tNorm < 0.45 ? '#F26444' : tNorm < 0.72 ? '#F59E0B' : '#2DD4BF';
+    if (prevRna) {
+      lines.push({
+        p1: prevRna,
+        p2: pt,
+        color: rnaColor,
+        width: 3.3,
+        alpha: 0.94,
+        glow: true,
+      });
+    }
+    prevRna = pt;
+    if (r % 2 === 0) {
+      const streamPulse = Math.exp(-(((tNorm - ((time * 0.35) % 1)) * 5) ** 2));
+      spheres.push({
+        pos: pt,
+        radius: 3.3 + streamPulse * 1.8,
+        color: streamPulse > 0.4 ? '#FCD34D' : rnaColor,
+        alpha: 0.92,
+        glow: streamPulse > 0.35 || polFocus > 0.6,
+        haloScale: 2.5,
+        softCore: true,
+      });
+    }
+  }
+
+  // 6. Emerging Amino-Acid Polypeptide Beads + Disordered Fold Limit (~35% Dynamic Tail)
+  const aaCount = 6 + Math.round(p * 6);
+  const foldedCount = Math.max(3, Math.floor(aaCount * 0.65));
+  let prevAa = { x: 26, y: 68, z: -8 };
+  let foldLimitPos = prevAa;
+
+  for (let a = 0; a < aaCount; a += 1) {
+    const frac = (a + 1) / aaCount;
+    const isDisordered = a >= foldedCount;
+    const jitter = isDisordered ? Math.sin(time * 2.3 + a * 1.4) * 7.5 : Math.sin(a * 1.1 + time * 0.9) * 4.5;
+    const pos = {
+      x: 28 + frac * 58 + jitter,
+      y: 70 + frac * 24 + Math.cos(a * 1.3 + time * (isDisordered ? 2.1 : 0.7)) * (isDisordered ? 6.5 : 4.0),
+      z: -6 + frac * 26 + Math.sin(a * 0.9 + time * 1.6) * (isDisordered ? 7.0 : 4.0),
+    };
+
+    const aaColor = isDisordered
+      ? a === aaCount - 1
+        ? PALETTE_3D.unknown
+        : '#FB923C'
+      : a % 3 === 0
+      ? '#2DD4BF'
+      : a % 3 === 1
+      ? '#38BDF8'
+      : '#F59E0B';
+
+    lines.push({
+      p1: prevAa,
+      p2: pos,
+      color: isDisordered ? PALETTE_3D.unknown : PALETTE_3D.ivory,
+      width: 2.6,
+      alpha: isDisordered ? 0.85 : 0.78,
+      glow: isDisordered,
+    });
+    prevAa = pos;
+
+    const isTailTip = a === aaCount - 1;
+    if (isTailTip) {
+      foldLimitPos = pos;
+    }
+
+    spheres.push({
+      pos,
+      radius: isTailTip ? 9.4 : isDisordered ? 7.2 : 6.4,
+      color: aaColor,
+      alpha: 0.96,
+      glow: isTailTip || (isDisordered && riboFocus > 0.55),
+      haloScale: isTailTip ? 3.1 : 2.2,
+      ringColor: isTailTip ? PALETTE_3D.unknown : null,
+      badge: isTailTip ? '?' : null,
+      label: isTailTip ? 'Fold Limit' : null,
+    });
+  }
+
+  targets.push({
+    kind: 'fold-limit',
+    interactiveId: 'factory-fold-limit',
+    tier: 'unknown',
+    title: 'Disordered Fold Limit (~35% Dynamic)',
+    subtitle: 'Roughly 35% of human protein regions stay fluid and shape-shifting inside living cells',
+    pos: foldLimitPos,
+    hitRadius: 24,
+  });
+
+  return { lines, spheres, targets };
+}
+

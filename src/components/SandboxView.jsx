@@ -232,7 +232,9 @@ export default function SandboxView({
               onClick={() => runExperiment(exp)}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
-                <strong style={{ fontSize: '0.86rem' }}>{exp.label}</strong>
+                <strong style={{ fontSize: '0.86rem' }}>
+                  {simple && exp.newcomerLabel ? exp.newcomerLabel : exp.label}
+                </strong>
               </div>
               <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
                 {simple
@@ -292,7 +294,13 @@ export default function SandboxView({
 
           {activeExperiment && (
             <div className="recessed-well" style={{ marginBottom: '14px', fontSize: '0.86rem' }}>
-              <strong>Active Experiment ({activeExperiment.label}):</strong>{' '}
+              <strong>
+                Active Experiment (
+                {simple && activeExperiment.newcomerLabel
+                  ? activeExperiment.newcomerLabel
+                  : activeExperiment.label}
+                ):
+              </strong>{' '}
               {simple && activeExperiment.newcomerTakeaway
                 ? activeExperiment.newcomerTakeaway
                 : activeExperiment.takeaway}
@@ -469,7 +477,7 @@ export default function SandboxView({
           <Dna3DCanvas
             scene="helix3d"
             scaleBadge={simple ? `${template.geneSymbol} · 3D DNA Spiral & Protein Chain` : `0.34 nm · ${template.geneSymbol} 3D Helix & Protein`}
-            hintText="Drag to orbit · Click any 3D glowing base rung in Part 1 to edit"
+            hintText={simple ? 'Drag to rotate · Click any glowing rung in Part 1 to edit' : 'Drag to orbit · Click any 3D glowing base rung in Part 1 to edit'}
             xrayMode={xrayMode}
             onToggleXray={toggleXray}
             depthLens={depthLens}
@@ -572,7 +580,9 @@ export default function SandboxView({
             <h3 style={{ fontSize: '1.08rem', marginBottom: '10px' }}>{sim.effectTitle}</h3>
 
             <div className="recessed-well" style={{ marginBottom: '10px' }}>
-              <div className="editorial-kicker">What Science Can Confirm With Certainty</div>
+              <div className="editorial-kicker">
+                {simple ? 'What Science Proves With Certainty' : 'What Science Can Confirm With Certainty'}
+              </div>
               <ul className="fact-list">
                 {sim.certainFacts.map((f, i) => (
                   <li key={i}>{f}</li>
@@ -581,7 +591,9 @@ export default function SandboxView({
             </div>
 
             <div className="recessed-well" style={{ marginBottom: '10px' }}>
-              <div className="editorial-kicker">What Remains Uncertain / Unknown &amp; Why</div>
+              <div className="editorial-kicker">
+                {simple ? 'What Remains Uncertain & Why' : 'What Remains Uncertain / Unknown & Why'}
+              </div>
               <ul className="fact-list">
                 {sim.unconfirmedQuestions.map((q, i) => (
                   <li key={i}>{q}</li>

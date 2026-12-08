@@ -13,7 +13,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 4.4, correlated: 13.0, debated: 64.6, unknown: 18.0 },
     highlights: ['MTHFR (Verified folate metabolism)', '1q21.1 HSat2/3 heterochromatin closed by T2T'],
+    newcomerHighlights: [
+      'MTHFR — well-studied folate vitamin helper gene',
+      'Massive repeating centerpiece unlocked end-to-end only in 2022',
+    ],
     mysteryNote: 'Largest human chromosome; ~19 Mb of pericentromeric satellite repeats resisted assembly until 2022.',
+    newcomerMysteryNote: 'Our largest chromosome; nearly 19 million tightly packed repeating letters near its middle could not even be read end-to-end until 2022.',
   },
   {
     id: '2',
@@ -25,7 +30,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 3.4, correlated: 12.5, debated: 67.1, unknown: 17.0 },
     highlights: ['MCM6/LCT -13910*T lactase enhancer', '2q13 ancestral telomere-to-telomere fusion site'],
+    newcomerHighlights: [
+      'Adult milk-digestion dimmer switch (MCM6 / LCT)',
+      'Visible DNA seam where two ancient ape chromosomes joined end-to-end',
+    ],
     mysteryNote: 'Contains clear fossil evidence of two ancestral ape chromosomes fusing end-to-end, plus many non-coding GWAS hits.',
+    newcomerMysteryNote: 'Preserves fossil proof of two ancestral ape chromosomes fusing together, alongside many non-coding population trait clues.',
   },
   {
     id: '3',
@@ -37,7 +47,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 3.4, correlated: 12.6, debated: 67.0, unknown: 17.0 },
     highlights: ['RHO (Retinal rhodopsin)', 'CCR5-Δ32 HIV resistance allele'],
+    newcomerHighlights: [
+      'RHO — eye-sensor gene for seeing in dim light',
+      'CCR5 — immune doorway gene (a missing 32-letter patch gives HIV resistance)',
+    ],
     mysteryNote: 'Dense olfactory and chemokine gene clusters alongside wide Zoonomia-conserved non-coding intervals.',
+    newcomerMysteryNote: 'Packed with smell-sensor and immune-signal gene families beside wide mysterious stretches preserved across mammals.',
   },
   {
     id: '4',
@@ -49,7 +64,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 2.7, correlated: 11.4, debated: 67.9, unknown: 18.0 },
     highlights: ['HTT (Huntingtin CAG expansion)', '4q35 D4Z4 macrosatellite array'],
+    newcomerHighlights: [
+      'HTT — brain gene behind Huntington’s disease when repeating letters expand',
+      'Long repeating tip stretch near the chromosome end',
+    ],
     mysteryNote: 'Low gene density per megabase; long intergenic gene deserts with active transcription debate.',
+    newcomerMysteryNote: 'Carries relatively few protein recipes per million letters, with huge quiet stretches between genes whose roles remain debated.',
   },
   {
     id: '5',
@@ -61,7 +81,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 3.1, correlated: 12.2, debated: 66.7, unknown: 18.0 },
     highlights: ['TERT (Telomerase catalytic subunit)', 'SMN1/SMN2 spinal muscular atrophy locus'],
+    newcomerHighlights: [
+      'TERT — enzyme that rebuilds protective chromosome tips',
+      'SMN1 / SMN2 — backup gene pair behind spinal muscular atrophy',
+    ],
     mysteryNote: 'SMN1/SMN2 inverted duplication shows how cryptic splice switches rescue or disable identical proteins.',
+    newcomerMysteryNote: 'The SMN1/SMN2 twin gene pair shows how flipping one spacer-cutting switch can rescue an otherwise missing muscle protein.',
   },
   {
     id: '6',
@@ -73,7 +98,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 4.1, correlated: 13.8, debated: 64.1, unknown: 18.0 },
     highlights: ['HLA/MHC 6p21.3 immune hyper-variability', 'PARK2/PRKN'],
+    newcomerHighlights: [
+      'HLA immune ID hub — one of the most diverse stretches in humanity',
+      'PRKN — brain cell cleanup helper gene',
+    ],
     mysteryNote: 'The MHC region holds the densest concentration of human disease associations—yet extreme linkage obscures individual causal SNPs.',
+    newcomerMysteryNote: 'The immune ID zone holds more disease links than almost anywhere else in DNA, yet tightly linked neighbors hide the exact culprit.',
   },
   {
     id: '7',
@@ -85,7 +115,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 3.7, correlated: 12.4, debated: 65.9, unknown: 18.0 },
     highlights: ['CFTR', 'FOXP2', 'SHH + 1 Mb ZRS limb enhancer', 'ERVW-1 placental syncytin'],
+    newcomerHighlights: [
+      'CFTR (cystic fibrosis) & FOXP2 (speech-coordination helper)',
+      'SHH thumb-growing switch (1 million letters away!) & viral gene ERVW-1',
+    ],
     mysteryNote: 'Home to 3D megabase loops (SHH), co-opted ancient retroviral DNA (ERVW-1), and complex Williams-Beuren duplicons.',
+    newcomerMysteryNote: 'Showcases giant 3D folding loops (SHH), an ancient virus tamed to build the human placenta (ERVW-1), and copied DNA neighborhoods.',
   },
   {
     id: '8',
@@ -97,7 +132,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 3.1, correlated: 11.7, debated: 67.2, unknown: 18.0 },
     highlights: ['MYC proto-oncogene', '8q24 super-enhancer cancer risk desert'],
+    newcomerHighlights: [
+      'MYC — master cell-growth control switch',
+      '8q24 — gene-free cancer risk desert acting across 3D DNA loops',
+    ],
     mysteryNote: '8q24 is a prime example of a gene-free region packed with statistical GWAS cancer hits acting across long 3D chromatin loops.',
+    newcomerMysteryNote: 'Its 8q24 stretch holds zero protein recipes yet carries dozens of cancer-risk clues that fold across 3D space to nudge MYC.',
   },
   {
     id: '9',
@@ -109,7 +149,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 3.2, correlated: 11.2, debated: 59.6, unknown: 26.0 },
     highlights: ['ABO blood group locus', '9p21.3 coronary GWAS desert (rs1333049)', '9q12 giant T2T satellite block'],
+    newcomerHighlights: [
+      'ABO — blood-type gene (decides A, B, AB, or O)',
+      '9p21.3 heart-risk clue & giant 28M-letter repeating zone unlocked in 2022',
+    ],
     mysteryNote: 'Gained ~28.4 Mb of previously unsequenced 9q12 heterochromatin in T2T-CHM13 whose somatic function remains almost entirely unknown.',
+    newcomerMysteryNote: 'Gained ~28.4 million brand-new letters of tightly coiled repeating DNA in 2022 whose role in healthy bodies is still almost completely unknown.',
   },
   {
     id: '10',
@@ -121,7 +166,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 3.3, correlated: 11.9, debated: 66.8, unknown: 18.0 },
     highlights: ['PTEN', 'RET', 'TMEM254 (Unknome protein gene)'],
+    newcomerHighlights: [
+      'PTEN & RET — well-studied cancer-control genes',
+      'TMEM254 — active "Unknome" protein whose job in the body is unknown',
+    ],
     mysteryNote: 'Pairs classic medical tumor suppressors like PTEN with uncharacterized Unknome genes like TMEM254.',
+    newcomerMysteryNote: 'Places famous medical protector genes like PTEN right alongside active mystery ("Unknome") genes like TMEM254.',
   },
   {
     id: '11',
@@ -133,7 +183,13 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 4.8, correlated: 12.7, debated: 63.5, unknown: 19.0 },
     highlights: ['HBB β-globin locus (rs334)', 'INS (Insulin)', 'C11orf96 (Unknome)'],
+    newcomerHighlights: [
+      'HBB — blood oxygen gene (where 1 letter causes sickle cell)',
+      'INS — insulin hormone gene controlling blood sugar',
+      'C11orf96 — mystery "Unknome" protein with no known body job',
+    ],
     mysteryNote: 'One of the most gene-rich autosomes—containing textbook verified HBB next door to completely uncharacterized C11orf96.',
+    newcomerMysteryNote: 'One of our most gene-packed chromosomes — placing textbook-solved HBB and Insulin right next door to mystery genes like C11orf96.',
   },
   {
     id: '12',
@@ -145,7 +201,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 4.0, correlated: 12.6, debated: 65.4, unknown: 18.0 },
     highlights: ['PAH (Phenylketonuria)', 'KRAS', 'HOXC cluster'],
+    newcomerHighlights: [
+      'PAH — enzyme checked in newborn PKU heel-prick tests',
+      'KRAS (cell growth) & HOXC body-plan genes',
+    ],
     mysteryNote: 'Rich in HOX developmental patterning genes regulated by conserved antisense lncRNAs like HOTAIR.',
+    newcomerMysteryNote: 'Packed with body-patterning genes steered by long non-coding RNA helpers whose exact rules are still being uncovered.',
   },
   {
     id: '13',
@@ -157,7 +218,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: true,
     tiers: { verified: 2.2, correlated: 10.1, debated: 58.7, unknown: 29.0 },
     highlights: ['BRCA2', 'RB1', 'Acrocentric 13p rDNA & T2T pseudo-homologous repeats'],
+    newcomerHighlights: [
+      'BRCA2 (DNA repair) & RB1 (eye-cell growth brake)',
+      '13p top arm — newly mapped ribosome-factory repeat neighborhood',
+    ],
     mysteryNote: 'Acrocentric short arm (13p) was completely blank in GRCh38 until T2T revealed dynamic inter-chromosomal recombination across rDNA repeats.',
+    newcomerMysteryNote: 'Its short upper arm was completely blank on genome maps until 2022, when new long-read tools revealed DNA swapping across repeating zones.',
   },
   {
     id: '14',
@@ -169,7 +235,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: true,
     tiers: { verified: 3.5, correlated: 11.4, debated: 57.1, unknown: 28.0 },
     highlights: ['IGH immunoglobulin heavy locus', 'MYH7 cardiac myosin', '14p12 T2T acrocentric arm'],
+    newcomerHighlights: [
+      'IGH — antibody mix-and-match hub for fighting infections',
+      'MYH7 — heart muscle motor gene',
+    ],
     mysteryNote: 'Includes IGH V(D)J somatic recombination (verified immune diversity) and newly unlocked 14p12 nucleolar satellite arrays.',
+    newcomerMysteryNote: 'Combines proven antibody shuffling in immune cells with newly decoded upper-arm repeating arrays.',
   },
   {
     id: '15',
@@ -181,7 +252,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: true,
     tiers: { verified: 3.5, correlated: 11.3, debated: 56.2, unknown: 29.0 },
     highlights: ['OCA2/HERC2 eye pigmentation enhancer', '15q11-q13 imprinting center', '15p T2T arm'],
+    newcomerHighlights: [
+      'OCA2 / HERC2 — major switch influencing brown vs. blue eyes',
+      'Parent-of-origin "imprinting" hub & newly decoded upper arm',
+    ],
     mysteryNote: 'Demonstrates parent-of-origin epigenetic imprinting AND newly resolved acrocentric short-arm variation.',
+    newcomerMysteryNote: 'Shows how identical DNA behaves differently depending on whether you inherited that copy from Mom or Dad, plus newly read top-arm repeats.',
   },
   {
     id: '16',
@@ -193,7 +269,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 4.3, correlated: 11.8, debated: 60.9, unknown: 23.0 },
     highlights: ['HBA1/HBA2 α-globin', 'MC1R', '16q11.2 T2T pericentromeric satellite block'],
+    newcomerHighlights: [
+      'HBA1 / HBA2 — partner oxygen-carrying blood genes',
+      'MC1R — gene linked to red hair & sun sensitivity',
+    ],
     mysteryNote: 'High density of segmental duplications (~10% of Chr 16) that drive both human evolution and copy-number disorders.',
+    newcomerMysteryNote: 'About 10% of Chr 16 consists of copied-and-pasted blocks that drive both human evolution and rare copy-number conditions.',
   },
   {
     id: '17',
@@ -205,7 +286,13 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 6.1, correlated: 13.9, debated: 60.0, unknown: 20.0 },
     highlights: ['TP53', 'BRCA1 (>4,800 ClinVar VUS)', 'NF1'],
+    newcomerHighlights: [
+      'TP53 — "emergency brake" protecting cells from cancer',
+      'BRCA1 — DNA repair gene with 4,800+ uncertain hospital test findings',
+      'NF1 — nerve-cell growth control gene',
+    ],
     mysteryNote: 'Highest coding density of any mid-sized chromosome—yet thousands of missense substitutions in BRCA1 and TP53 remain VUS.',
+    newcomerMysteryNote: 'Packs huge numbers of vital genes into a mid-sized chromosome — yet thousands of rare single-letter swaps in BRCA1 and TP53 remain uncertain (VUS).',
   },
   {
     id: '18',
@@ -217,7 +304,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 2.2, correlated: 10.8, debated: 69.0, unknown: 18.0 },
     highlights: ['SMAD4', 'BCL2', 'Lowest gene density among human autosomes'],
+    newcomerHighlights: [
+      'SMAD4 & BCL2 — cell-survival & growth genes',
+      'Fewest protein-coding genes per million letters of any numbered chromosome',
+    ],
     mysteryNote: 'Why does Chr 18 carry only ~268 protein-coding genes across 80.5 Mb while Chr 19 packs >1,470 in 61.7 Mb? Chromatin topology is key.',
+    newcomerMysteryNote: 'Why does Chr 18 carry only ~268 protein recipes across 80.5 million letters while tiny Chr 19 packs >1,470? 3D DNA folding helps explain why.',
   },
   {
     id: '19',
@@ -229,7 +321,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 8.6, correlated: 13.4, debated: 56.0, unknown: 22.0 },
     highlights: ['LDLR', 'APOE', 'Dense KRAB-zinc finger gene clusters'],
+    newcomerHighlights: [
+      'LDLR & APOE — cholesterol & brain-health genes',
+      'Hundreds of poorly studied viral-policing genes',
+    ],
     mysteryNote: 'Densest coding chromosome in humans—packed with hundreds of poorly studied KRAB-zinc finger proteins policing ancient viral repeats.',
+    newcomerMysteryNote: 'Our most densely packed gene chromosome — crammed with hundreds of poorly understood genes that police ancient viral fossils.',
   },
   {
     id: '20',
@@ -241,7 +338,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 4.1, correlated: 12.3, debated: 65.6, unknown: 18.0 },
     highlights: ['PRNP (Prion protein)', 'ADA', '20q11-q13'],
+    newcomerHighlights: [
+      'PRNP — shows 3D protein folding matters as much as DNA letters',
+      'ADA — essential immune-cell enzyme',
+    ],
     mysteryNote: 'Contains PRNP, where protein misfolding shows that amino acid sequence alone does not uniquely dictate cellular folding fate.',
+    newcomerMysteryNote: 'Home to PRNP, proving that the exact same protein chain can fold into either a healthy brain helper or a harmful misfolded shape.',
   },
   {
     id: '21',
@@ -253,7 +355,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: true,
     tiers: { verified: 2.8, correlated: 10.2, debated: 57.0, unknown: 30.0 },
     highlights: ['APP', 'DYRK1A', 'SOD1', '21p acrocentric T2T closure'],
+    newcomerHighlights: [
+      'APP & SOD1 — brain & nerve health genes',
+      '21p top arm — newly read end-to-end in 2022',
+    ],
     mysteryNote: 'Smallest autosome; Trisomy 21 is viable, yet which exact dosage-sensitive genes & ncRNAs cause specific phenotypes remains only partially resolved.',
+    newcomerMysteryNote: 'Our smallest numbered chromosome; having an extra copy (Trisomy 21) is viable, yet which specific genes cause each trait is still partly unknown.',
   },
   {
     id: '22',
@@ -265,7 +372,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: true,
     tiers: { verified: 4.4, correlated: 11.8, debated: 54.8, unknown: 29.0 },
     highlights: ['COMT', 'BCR', '22q11.2 deletion locus', '22p T2T rDNA arm'],
+    newcomerHighlights: [
+      'COMT (brain messenger cleanup) & BCR (blood cell signaling)',
+      '22p top arm — blank on genome maps until 2022',
+    ],
     mysteryNote: 'First human chromosome drafted (1999)—yet its short arm remained blank until 2022 T2T long-read assembly.',
+    newcomerMysteryNote: 'The very first chromosome drafted in 1999 — yet its repeating upper arm stayed blank until complete long-read sequencing in 2022.',
   },
   {
     id: 'X',
@@ -277,7 +389,12 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 3.8, correlated: 11.5, debated: 65.7, unknown: 19.0 },
     highlights: ['XIST (X-inactivation lncRNA)', 'F8 (Factor VIII)', 'DMD (2.2 Mb Dystrophin)', 'MECP2'],
+    newcomerHighlights: [
+      'XIST — special RNA switch that folds one whole X copy shut in XX cells',
+      'F8 (blood clotting) & DMD (our longest gene, 2.2M letters)',
+    ],
     mysteryNote: 'Demonstrates whole-chromosome epigenetic silencing (Barr body via XIST lncRNA), yet ~15–20% of X genes mysteriously escape silencing.',
+    newcomerMysteryNote: 'Normally one whole X chromosome gets folded shut to balance gene dose, yet 15–20% of X genes mysteriously stay active anyway.',
   },
   {
     id: 'Y',
@@ -289,7 +406,13 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 1.4, correlated: 3.2, debated: 45.4, unknown: 50.0 },
     highlights: ['SRY sex-determining switch', 'AZF spermatogenesis palindromes', 'Yq12 30 Mb DYZ1/DYZ2 repeats (T2T 2023)'],
+    newcomerHighlights: [
+      'SRY — master switch that triggers male embryo development',
+      'AZF — sperm-making gene zone with mirror-image backup loops',
+      '30M-letter repeating tail — finally read end-to-end in 2023!',
+    ],
     mysteryNote: 'Over HALF of the Y chromosome was a blank gap ("N"s) until 2023. Its massive tightly packed repeating tail (Yq12) still has unknown physiological function.',
+    newcomerMysteryNote: 'More than HALF of the Y chromosome was a complete blank gap until 2023. Its giant tightly packed repeating tail still has no confirmed job in the body.',
   },
 ];
 

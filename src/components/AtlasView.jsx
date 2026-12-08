@@ -63,16 +63,24 @@ export default function AtlasView({
 
   // Chromatin loop transcription math
   let loopOutputPct = 100;
-  let loopVerdict = 'Active 3D Enhancer-Promoter Contact';
+  let loopVerdict = isNewcomer
+    ? '3D Loop Connected — Limb Switch Active'
+    : 'Active 3D Enhancer-Promoter Contact';
   if (loopPromoterMethylated) {
     loopOutputPct = 3;
-    loopVerdict = 'Promoter Methylated & Compacted — Transcription Locked OFF';
+    loopVerdict = isNewcomer
+      ? 'Gene Locked Off by Chemical Padlock'
+      : 'Promoter Methylated & Compacted — Transcription Locked OFF';
   } else if (!loopCtcfIntact) {
     loopOutputPct = 16;
-    loopVerdict = 'CTCF/Cohesin Anchor Lost — Enhancer Cannot Reach SHH Promoter (or Mis-wires Neighbor!)';
+    loopVerdict = isNewcomer
+      ? '3D Loop Anchor Lost — Switch Cannot Reach SHH!'
+      : 'CTCF/Cohesin Anchor Lost — Enhancer Cannot Reach SHH Promoter (or Mis-wires Neighbor!)';
   } else if (!loopEnhancerH3K27ac) {
     loopOutputPct = 14;
-    loopVerdict = 'Deacetylated ZRS Enhancer — Basal Expression Only';
+    loopVerdict = isNewcomer
+      ? 'Dimmer Switch Off — Faint Background Copying'
+      : 'Deacetylated ZRS Enhancer — Basal Expression Only';
   }
 
   // Helix translation
@@ -125,7 +133,11 @@ export default function AtlasView({
         <div className="sheet-panel">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '12px', marginBottom: '14px' }}>
             <div>
-              <h3>How Identical DNA Builds 200+ Completely Different Human Cells</h3>
+              <h3>
+                {isNewcomer
+                  ? 'How Identical DNA Builds 200+ Different Human Cells'
+                  : 'How Identical DNA Builds 200+ Completely Different Human Cells'}
+              </h3>
               <p style={{ color: 'var(--ink-secondary)', fontSize: '0.92rem', marginTop: '4px', maxWidth: '72ch' }}>
                 {CELL_IDENTITY_MATRIX.intro[depthLens]}
               </p>
@@ -148,7 +160,9 @@ export default function AtlasView({
               >
                 <span className="cell-organ">{cell.organ}</span>
                 <strong>{cell.name}</strong>
-                <span style={{ fontSize: '0.78rem', opacity: 0.82 }}>{cell.role}</span>
+                <span style={{ fontSize: '0.78rem', opacity: 0.82 }}>
+                  {isNewcomer && cell.newcomerRole ? cell.newcomerRole : cell.role}
+                </span>
               </button>
             ))}
           </div>
@@ -157,11 +171,15 @@ export default function AtlasView({
             <div>
               <strong>Selected Cell: {selectedCell.name}</strong>
               <span style={{ marginLeft: '10px', fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
-                {selectedCell.genomeCopyNote}
+                {isNewcomer && selectedCell.newcomerGenomeCopyNote
+                  ? selectedCell.newcomerGenomeCopyNote
+                  : selectedCell.genomeCopyNote}
               </span>
             </div>
             <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--tier-verified)' }}>
-              Same A/T/C/G book · Different cellular bookmarks
+              {isNewcomer
+                ? 'Same 6.1B-letter book · Different open pages'
+                : 'Same A/T/C/G book · Different cellular bookmarks'}
             </span>
           </div>
 
@@ -171,7 +189,7 @@ export default function AtlasView({
                 <tr>
                   <th>Real Human Gene</th>
                   <th>{isNewcomer ? `Open or Locked in ${selectedCell.name}` : `Chromatin Accessibility in ${selectedCell.name}`}</th>
-                  <th>Molecular Result</th>
+                  <th>{isNewcomer ? 'What the Cell Does' : 'Molecular Result'}</th>
                   <th>{isNewcomer ? 'What Science Knows' : 'Epistemic Tier'}</th>
                 </tr>
               </thead>
@@ -183,12 +201,18 @@ export default function AtlasView({
                       <td>
                         <strong className="mono">{gene.symbol}</strong>{' '}
                         <span style={{ color: 'var(--ink-muted)', fontSize: '0.78rem' }}>({gene.chromosome})</span>
-                        <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>{gene.title}</div>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
+                          {isNewcomer && gene.newcomerTitle ? gene.newcomerTitle : gene.title}
+                        </div>
                       </td>
                       <td>
-                        <span className={`chromatin-pill chromatin-pill--${state.status}`}>{state.label}</span>
+                        <span className={`chromatin-pill chromatin-pill--${state.status}`}>
+                          {isNewcomer && state.newcomerLabel ? state.newcomerLabel : state.label}
+                        </span>
                       </td>
-                      <td style={{ color: 'var(--ink-secondary)' }}>{state.output}</td>
+                      <td style={{ color: 'var(--ink-secondary)' }}>
+                        {isNewcomer && state.newcomerOutput ? state.newcomerOutput : state.output}
+                      </td>
                       <td>
                         <TierBadge tier={gene.tier} depthLens={depthLens} />
                       </td>
@@ -247,11 +271,11 @@ export default function AtlasView({
                         width="14"
                         height={pHeight}
                         rx="6"
-                        fill={chr.isAcrocentric ? '#9A3F2A' : '#156E56'}
-                        opacity={chr.isAcrocentric ? '0.82' : '0.78'}
+                        fill={chr.isAcrocentric ? '#F26444' : '#2DD4BF'}
+                        opacity={chr.isAcrocentric ? '0.86' : '0.82'}
                       />
                       {/* Centromere constriction */}
-                      <rect x="9" y={pHeight + 2} width="8" height="3" rx="1.5" fill="#171A1E" />
+                      <rect x="9" y={pHeight + 2} width="8" height="3" rx="1.5" fill="#9FB5C4" />
                       {/* q-arm */}
                       <rect
                         x="6"
@@ -259,8 +283,8 @@ export default function AtlasView({
                         width="14"
                         height={qHeight}
                         rx="6"
-                        fill={unknownShare > 25 ? '#9A3F2A' : '#1C5D99'}
-                        opacity="0.72"
+                        fill={unknownShare > 25 ? '#F26444' : '#38BDF8'}
+                        opacity="0.78"
                       />
                     </svg>
                     <span className="chr-label">Chr {chr.id}</span>
@@ -324,17 +348,30 @@ export default function AtlasView({
               </div>
 
               <div style={{ marginBottom: '12px' }}>
-                <div className="editorial-kicker">Landmark Proven &amp; Open Features</div>
+                <div className="editorial-kicker">
+                  {isNewcomer ? 'Famous Genes & Mystery Zones' : 'Landmark Proven & Open Features'}
+                </div>
                 <ul className="fact-list">
-                  {selectedChr.highlights.map((h) => (
+                  {(isNewcomer && selectedChr.newcomerHighlights
+                    ? selectedChr.newcomerHighlights
+                    : selectedChr.highlights
+                  ).map((h) => (
                     <li key={h}>{h}</li>
                   ))}
                 </ul>
               </div>
 
               <div>
-                <div className="editorial-kicker">Why Part of Chr {selectedChr.id} Remains Uncharted</div>
-                <p style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>{selectedChr.mysteryNote}</p>
+                <div className="editorial-kicker">
+                  {isNewcomer
+                    ? `What We Still Don’t Know About Chr ${selectedChr.id}`
+                    : `Why Part of Chr ${selectedChr.id} Remains Uncharted`}
+                </div>
+                <p style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
+                  {isNewcomer && selectedChr.newcomerMysteryNote
+                    ? selectedChr.newcomerMysteryNote
+                    : selectedChr.mysteryNote}
+                </p>
               </div>
             </aside>
           </div>
@@ -346,10 +383,14 @@ export default function AtlasView({
         <div className="sheet-panel">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '12px', marginBottom: '16px' }}>
             <div>
-              <h3>3D Chromatin Loops: How Distant DNA Switches Touch Genes Across 1,000,000 Base Pairs</h3>
+              <h3>
+                {isNewcomer
+                  ? '3D DNA Loops: How Distant Switches Touch Genes Across 1,000,000 Letters'
+                  : '3D Chromatin Loops: How Distant DNA Switches Touch Genes Across 1,000,000 Base Pairs'}
+              </h3>
               <p style={{ color: 'var(--ink-secondary)', fontSize: '0.9rem', marginTop: '4px', maxWidth: '72ch' }}>
                 {depthLens === 'intuition'
-                  ? 'DNA inside a cell nucleus is not a stiff ruler—it folds like shoelaces held together by molecular rings (cohesin) and wall stops (CTCF). Toggle the biological switches on the right to see how a distant limb enhancer talks to the SHH gene.'
+                  ? 'DNA inside a cell nucleus is not a stiff ruler—it folds like shoelaces held together by molecular rings (cohesin) and wall stops (CTCF). Toggle the switches on the right to see how a distant limb switch talks to the SHH gene.'
                   : depthLens === 'mechanism'
                   ? 'Cohesin extrudes chromatin loops until arrested at convergent CTCF insulator motifs, creating a Topologically Associating Domain (TAD) that aligns the H3K27ac-marked ZRS enhancer (~1 Mb away inside LMBR1 intron 5) with the SHH promoter.'
                   : 'Modeled on the human Chr 7 SHH–ZRS TAD (Lettice et al., PMID:12837695; Williamson et al., Nat Genet 2016): deleting CTCF anchors or inverting TAD boundaries causes severe limb/developmental mis-regulation even with an intact SHH protein.'}
@@ -372,7 +413,7 @@ export default function AtlasView({
                     {/* Cohesin ring */}
                     <ellipse cx="320" cy="186" rx="44" ry="20" fill="none" stroke="#38BDF8" strokeWidth="5" strokeDasharray="6 4" />
                     <text x="320" y="220" textAnchor="middle" fontSize="11" fill="#38BDF8" fontFamily="JetBrains Mono">
-                      Cohesin Ring + Convergent CTCF Anchors
+                      {isNewcomer ? '3D DNA Loop Ring + Anchor Stops' : 'Cohesin Ring + Convergent CTCF Anchors'}
                     </text>
                     {/* Loop path bringing Enhancer near Promoter */}
                     <path
@@ -409,7 +450,9 @@ export default function AtlasView({
                       <line x1="314" y1="112" x2="332" y2="112" stroke="#2DD4BF" strokeWidth="4" />
                     )}
                     <text x="320" y="54" textAnchor="middle" fontSize="12" fill="#F0F7FA" fontFamily="Plus Jakarta Sans" fontWeight="600">
-                      850 kb intervening DNA looped harmlessly overhead
+                      {isNewcomer
+                        ? '850,000 spacer letters tucked harmlessly in a loop overhead'
+                        : '850 kb intervening DNA looped harmlessly overhead'}
                     </text>
                   </>
                 ) : (
@@ -425,14 +468,16 @@ export default function AtlasView({
                       SHH
                     </text>
                     <text x="320" y="96" textAnchor="middle" fontSize="13" fill="#F26444" fontFamily="Plus Jakarta Sans" fontWeight="600">
-                      1,000,000 bp separation — Enhancer cannot physically reach SHH!
+                      {isNewcomer
+                        ? '1,000,000 letters apart — Dimmer switch cannot physically reach SHH!'
+                        : '1,000,000 bp separation — Enhancer cannot physically reach SHH!'}
                     </text>
                   </>
                 )}
 
                 {/* Output Status Footer inside SVG */}
                 <text x="24" y="252" fontSize="12" fill="#F0F7FA" fontFamily="JetBrains Mono" fontWeight="600">
-                  Transcription Output: {loopOutputPct}% — {loopVerdict}
+                  {isNewcomer ? `Gene Copying: ${loopOutputPct}% — ${loopVerdict}` : `Transcription Output: ${loopOutputPct}% — ${loopVerdict}`}
                 </text>
               </svg>
             </div>
@@ -440,9 +485,11 @@ export default function AtlasView({
             <div className="toggle-list">
               <div className="toggle-row">
                 <div>
-                  <strong>ZRS Enhancer H3K27ac Mark</strong>
+                  <strong>{isNewcomer ? 'Distant Limb Dimmer Switch (ZRS)' : 'ZRS Enhancer H3K27ac Mark'}</strong>
                   <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
-                    Opens chromatin at the 1 Mb distant enhancer so limb transcription factors can dock.
+                    {isNewcomer
+                      ? 'Turns on the limb switch 1 million letters away so helper proteins can dock.'
+                      : 'Opens chromatin at the 1 Mb distant enhancer so limb transcription factors can dock.'}
                   </div>
                 </div>
                 <button
@@ -457,9 +504,11 @@ export default function AtlasView({
 
               <div className="toggle-row">
                 <div>
-                  <strong>CTCF / Cohesin Loop Anchor</strong>
+                  <strong>{isNewcomer ? '3D DNA Folding Loop Anchor' : 'CTCF / Cohesin Loop Anchor'}</strong>
                   <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
-                    Anchors the 3D TAD loop bringing ZRS directly against the SHH promoter.
+                    {isNewcomer
+                      ? 'Holds the 3D DNA loop together so the distant ZRS switch touches the SHH gene.'
+                      : 'Anchors the 3D TAD loop bringing ZRS directly against the SHH promoter.'}
                   </div>
                 </div>
                 <button
@@ -474,9 +523,11 @@ export default function AtlasView({
 
               <div className="toggle-row">
                 <div>
-                  <strong>SHH Promoter CpG Methylation</strong>
+                  <strong>{isNewcomer ? 'SHH Chemical "Off" Padlock' : 'SHH Promoter CpG Methylation'}</strong>
                   <div style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
-                    Adds methyl chemical locks directly onto promoter CpG islands, silencing transcription.
+                    {isNewcomer
+                      ? 'Snaps chemical padlocks directly onto the gene starter switch, locking it off.'
+                      : 'Adds methyl chemical locks directly onto promoter CpG islands, silencing transcription.'}
                   </div>
                 </div>
                 <button
@@ -490,11 +541,15 @@ export default function AtlasView({
               </div>
 
               <div className="recessed-well">
-                <div className="editorial-kicker">Relative Transcription Meter</div>
+                <div className="editorial-kicker">
+                  {isNewcomer ? 'Gene Copying Activity Meter' : 'Relative Transcription Meter'}
+                </div>
                 <div className="meter-bar-wrap" style={{ marginBottom: '6px' }}>
                   <div className="meter-bar-fill" style={{ width: `${loopOutputPct}%` }} />
                 </div>
-                <span className="mono" style={{ fontSize: '0.82rem' }}>{loopOutputPct}% SHH mRNA synthesis</span>
+                <span className="mono" style={{ fontSize: '0.82rem' }}>
+                  {loopOutputPct}% {isNewcomer ? 'SHH gene output' : 'SHH mRNA synthesis'}
+                </span>
               </div>
             </div>
           </div>
@@ -506,9 +561,15 @@ export default function AtlasView({
         <div className="sheet-panel">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
             <div>
-              <h3>Curated Real Human Loci Across All 4 Epistemic Tiers</h3>
+              <h3>
+                {isNewcomer
+                  ? 'Real Human Genes: Proven Facts vs. Mysteries'
+                  : 'Curated Real Human Loci Across All 4 Epistemic Tiers'}
+              </h3>
               <p style={{ fontSize: '0.86rem', color: 'var(--ink-secondary)' }}>
-                Filter by epistemic status, click any region along the genomic track, or launch live clinical inspection.
+                {isNewcomer
+                  ? 'Filter by what science knows, click any piece on the gene map, or test edits in the 3D Lab.'
+                  : 'Filter by epistemic status, click any region along the genomic track, or launch live clinical inspection.'}
               </p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
@@ -572,7 +633,7 @@ export default function AtlasView({
                 className="btn-secondary"
                 onClick={() => onOpenSandbox(selectedLocus.sandboxTemplateId)}
               >
-                Experiment in Sandbox →
+                {isNewcomer ? 'Test in 3D Lab →' : 'Experiment in Sandbox →'}
               </button>
               <button
                 id="atlas-locus-to-inspector"
@@ -585,7 +646,7 @@ export default function AtlasView({
                   })
                 }
               >
-                {isNewcomer ? 'Open in Live Search →' : 'Inspect Live Clinical Data →'}
+                {isNewcomer ? 'Open in Gene Search →' : 'Inspect Live Clinical Data →'}
               </button>
             </div>
           </div>
@@ -596,7 +657,9 @@ export default function AtlasView({
 
           {/* Genomic Track SVG */}
           <div className="recessed-well">
-            <div className="editorial-kicker">Interactive Genomic Architecture Track (Click Any Feature)</div>
+            <div className="editorial-kicker">
+              {isNewcomer ? 'Interactive Gene Map (Click Any Piece)' : 'Interactive Genomic Architecture Track (Click Any Feature)'}
+            </div>
             <svg viewBox="0 0 800 118" className="locus-track-svg" role="img" aria-label={`Genomic track for ${selectedLocus.symbol}`}>
               <line x1="16" y1="54" x2="784" y2="54" stroke="#688294" strokeWidth="2.5" />
               {selectedLocus.tracks.map((feat) => {
@@ -722,12 +785,43 @@ export default function AtlasView({
                 {isNewcomer ? 'Proven Here (Step-by-Step Chemistry)' : 'Tier 1 · Mechanistically Verified Here'}
               </div>
               <p style={{ fontSize: '0.9rem', marginBottom: '8px' }}>
-                Position <strong>#{selectedHelixIndex + 1}</strong>: Coding strand <strong className="mono">5′-{activeBase}-3′</strong> pairs with template <strong className="mono">3′-{activeComp}-5′</strong> via <strong>{activeHbonds} hydrogen bonds</strong>.
+                {isNewcomer ? (
+                  <>
+                    Letter <strong>#{selectedHelixIndex + 1}</strong>: Top strand{' '}
+                    <strong className="mono">{activeBase}</strong> pairs with bottom strand{' '}
+                    <strong className="mono">{activeComp}</strong> via{' '}
+                    <strong>{activeHbonds} tiny chemical bonds</strong>.
+                  </>
+                ) : (
+                  <>
+                    Position <strong>#{selectedHelixIndex + 1}</strong>: Coding strand{' '}
+                    <strong className="mono">5′-{activeBase}-3′</strong> pairs with template{' '}
+                    <strong className="mono">3′-{activeComp}-5′</strong> via{' '}
+                    <strong>{activeHbonds} hydrogen bonds</strong>.
+                  </>
+                )}
               </p>
               {activeCodon && (
                 <p style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
-                  Belongs to Codon #{activeCodon.codonIndex}: <strong className="mono">{activeCodon.codon}</strong> →{' '}
-                  <strong>{activeCodon.name} ({activeCodon.aa3})</strong> [{activeCodon.bioClass} side chain].
+                  {isNewcomer ? (
+                    <>
+                      Part of 3-letter word #{activeCodon.codonIndex}:{' '}
+                      <strong className="mono">{activeCodon.codon}</strong> → builds{' '}
+                      <strong>
+                        {activeCodon.name} ({activeCodon.aa3})
+                      </strong>{' '}
+                      [{activeCodon.bioClass} building block].
+                    </>
+                  ) : (
+                    <>
+                      Belongs to Codon #{activeCodon.codonIndex}:{' '}
+                      <strong className="mono">{activeCodon.codon}</strong> →{' '}
+                      <strong>
+                        {activeCodon.name} ({activeCodon.aa3})
+                      </strong>{' '}
+                      [{activeCodon.bioClass} side chain].
+                    </>
+                  )}
                 </p>
               )}
             </div>
@@ -737,7 +831,9 @@ export default function AtlasView({
                 {isNewcomer ? 'What Letters Alone Cannot Tell Us' : 'Tier 4 · Where Simple Code Prediction Stops'}
               </div>
               <p style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
-                Reading DNA letters deterministically gives the amino acid sequence—but it <strong>cannot</strong> by itself reveal whether this locus is epigenetically locked in a brain cell, how alternative splicing edits the message, or whether a random missense change alters disease risk without clinical evidence.
+                {isNewcomer
+                  ? 'Reading DNA letters gives us the exact ingredient list — yet it cannot by itself reveal whether a brain cell leaves this gene unlocked, how cells trim the message, or whether a random swap affects health without real patient data.'
+                  : 'Reading DNA letters deterministically gives the amino acid sequence—but it cannot by itself reveal whether this locus is epigenetically locked in a brain cell, how alternative splicing edits the message, or whether a random missense change alters disease risk without clinical evidence.'}
               </p>
             </div>
           </div>
