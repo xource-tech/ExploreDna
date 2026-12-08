@@ -24,8 +24,8 @@
 .masthead-inner {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px 24px 12px;
+  gap: 8px;
+  padding: 11px 24px 9px;
   max-width: var(--max-width);
   margin: 0 auto;
 }
@@ -35,7 +35,7 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
 .brand-block {
@@ -120,7 +120,7 @@
   flex-wrap: wrap;
   gap: 12px;
   border-top: 1px solid var(--rule-hairline);
-  padding-top: 10px;
+  padding-top: 8px;
 }
 
 .pillar-tabs {
@@ -419,7 +419,7 @@
 /* Main Workspace Sections */
 .workspace-main {
   flex: 1;
-  padding: 26px 0 60px;
+  padding: 16px 0 56px;
 }
 
 .section-header {
@@ -1153,8 +1153,8 @@
 
 .story-stage-grid {
   display: grid;
-  grid-template-columns: 1.48fr 1fr;
-  gap: 20px;
+  grid-template-columns: 1.36fr 1fr;
+  gap: 16px;
   align-items: start;
 }
 
@@ -1172,6 +1172,14 @@
   background: radial-gradient(circle at 50% 42%, #15232b 0%, #0b1217 100%);
   border: 1px solid rgba(23, 26, 30, 0.28);
   box-shadow: 0 14px 34px rgba(11, 18, 23, 0.16);
+  user-select: none;
+}
+
+.stage-3d-viewport-inner {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #15232b 0%, #0b1217 100%);
   user-select: none;
 }
 
@@ -1389,7 +1397,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 
 .trail-crumbs {
@@ -1563,18 +1571,25 @@
 
 .hotspot-pin {
   position: absolute;
+  width: 26px;
+  height: 26px;
   transform: translate(-50%, -50%);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
   border: none;
   background: transparent;
   padding: 0;
   z-index: 4;
+  transition: opacity var(--transition-fast);
 }
 
-.hotspot-pin.is-tag-left {
-  flex-direction: row-reverse;
+.hotspot-pin.is-active {
+  z-index: 6;
+}
+
+.hotspot-pin.is-dimmed {
+  opacity: 0.28;
 }
 
 .hotspot-num {
@@ -1615,6 +1630,10 @@
 }
 
 .hotspot-tag {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 7px);
+  transform: translateY(-50%);
   background: rgba(11, 18, 23, 0.88);
   color: #f5f2ea;
   border: 1px solid rgba(245, 242, 234, 0.25);
@@ -1625,6 +1644,11 @@
   white-space: nowrap;
   pointer-events: none;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.hotspot-pin.is-tag-left .hotspot-tag {
+  left: auto;
+  right: calc(100% + 7px);
 }
 
 .canvas-zoom-portal {

@@ -13,13 +13,14 @@ import {
 
 export default function Dna3DCanvas({
   scene = 'nucleus',
-  scaleBadge = '10 µm · Living Cell Nucleus',
+  scaleBadge = 'Inside One Living Human Cell',
   hintText = 'Drag to orbit 360° · Click glowing nodes to explore',
   xrayMode = false,
   onToggleXray,
   sceneProps = {},
   onSelectTarget,
-  height = 460,
+  depthLens = 'intuition',
+  height = 380,
 }) {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
@@ -27,26 +28,23 @@ export default function Dna3DCanvas({
   const [autoOrbit, setAutoOrbit] = useState(true);
   const [hoveredTarget, setHoveredTarget] = useState(null);
 
-  // Mutable camera & frame state for smooth 60fps loop without React re-render churn
   const cameraRef = useRef(createCamera({ yaw: 0.42, pitch: 0.22, zoom: 1.0, fov: 560 }));
   const dragRef = useRef({ active: false, startX: 0, startY: 0, lastX: 0, lastY: 0, moved: false });
   const projectedTargetsRef = useRef([]);
   const timeRef = useRef(0);
 
-  // Keep latest props available to rAF loop
   const latestPropsRef = useRef({ scene, xrayMode, sceneProps, autoOrbit });
   useEffect(() => {
     latestPropsRef.current = { scene, xrayMode, sceneProps, autoOrbit };
   }, [scene, xrayMode, sceneProps, autoOrbit]);
 
-  // Reset camera framing neatly when scene changes
   useEffect(() => {
     if (scene === 'karyotype3d') {
       cameraRef.current = createCamera({ yaw: 0.35, pitch: 0.32, zoom: 1.02, fov: 560 });
     } else if (scene === 'chromatin3d') {
       cameraRef.current = createCamera({ yaw: 0.16, pitch: 0.14, zoom: 1.06, fov: 560 });
     } else if (scene === 'helix3d') {
-      cameraRef.current = createCamera({ yaw: 0.28, pitch: 0.12, zoom: 1.04, fov: 560 });
+      cameraRef.current = createCamera({ yaw: 0.28, pitch: 0.12, zoom: 0.92, fov: 560 });
     } else {
       cameraRef.current = createCamera({ yaw: 0.42, pitch: 0.2, zoom: 1.0, fov: 560 });
     }
@@ -114,7 +112,6 @@ export default function Dna3DCanvas({
         const cam = cameraRef.current;
         const drawQueue = [];
 
-        // Project lines
         for (const line of geom.lines) {
           const a = projectPoint3D(line.p1, cam, width, cssHeight);
           const b = projectPoint3D(line.p2, cam, width, cssHeight);
@@ -131,10 +128,10 @@ export default function Dna3DCanvas({
           });
         }
 
-        // Project spheres
         for (const sph of geom.spheres) {
           const p = projectPoint3D(sph.pos, cam, width, cssHeight);
           if (!p.visible) continue;
+          const isFront = p.z <= cam.fov + 8;
           drawQueue.push({
             kind: 'sphere',
             z: p.z,
@@ -142,15 +139,22 @@ export default function Dna3DCanvas({
             r: Math.max(1.8, sph.radius * p.scale),
             color: sph.color,
             alpha: sph.alpha ?? 0.95,
-            label: sph.label || null,
-            badge: sph.badge || null,
+            label: sph.frontLabelOnly && !isFront ? null : sph.label || null,
+            badge: sph.frontBadgeOnly && !isFront ? null : sph.badge || null,
             glow: Boolean(sph.glow),
             ringColor: sph.ringColor || null,
           });
         }
 
-        // Painter's algorithm: back to front (descending zCam)
         drawQueue.sort((u, v) => v.z - u.z);
+
+        const placedBoxes = [];
+        const labelCandidates = [];
+
+        const overlapsAny = (box) =>
+          placedBoxes.some(
+            (b) => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3])
+          );
 
         for (const item of drawQueue) {
           if (item.kind === 'line') {
@@ -165,7 +169,7 @@ export default function Dna3DCanvas({
             ctx.stroke();
             ctx.restore();
           } else {
-            const { p, r, color, alpha, glow, ringColor, label, badge } = item;
+            const { p, r, color, alpha, glow, ringColor, label, badge, z } = item;
             ctx.save();
             ctx.globalAlpha = alpha;
 
@@ -179,7 +183,6 @@ export default function Dna3DCanvas({
               ctx.fill();
             }
 
-            // Volumetric sphere shading
             const grad = ctx.createRadialGradient(
               p.x - r * 0.32,
               p.y - r * 0.32,
@@ -204,25 +207,50 @@ export default function Dna3DCanvas({
               ctx.stroke();
             }
 
-            if (badge && p.scale > 0.7) {
+            if (badge && p.scale > 0.72) {
               ctx.fillStyle = '#FCFBF7';
               ctx.font = '700 10px "JetBrains Mono", monospace';
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
               ctx.fillText(badge, p.x, p.y + 0.5);
+              placedBoxes.push([p.x - 10, p.y - 10, p.x + 10, p.y + 10]);
             }
 
-            if (label && p.scale > 0.72) {
-              ctx.fillStyle = 'rgba(245, 242, 234, 0.92)';
-              ctx.font = '600 10.5px "JetBrains Mono", monospace';
-              ctx.textAlign = 'center';
-              ctx.fillText(label, p.x, p.y + r + 12);
+            if (label && p.scale > 0.75) {
+              labelCandidates.push({
+                label,
+                x: p.x,
+                y: p.y + r + 13,
+                z,
+                priority: glow ? 1 : 0,
+                alpha: Math.min(1, alpha + 0.08),
+              });
             }
             ctx.restore();
           }
         }
 
-        // Update interactive hit-test coordinates
+        // Draw non-overlapping labels sorted by priority & depth
+        labelCandidates.sort((a, b) => (b.priority - a.priority) || (a.z - b.z));
+        ctx.save();
+        ctx.font = '600 10.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        for (const lc of labelCandidates) {
+          const textW = ctx.measureText(lc.label).width;
+          const halfW = textW * 0.5;
+          const clampedX = Math.max(halfW + 8, Math.min(width - halfW - 8, lc.x));
+          if (lc.y < 14 || lc.y > cssHeight - 8) continue;
+          const box = [clampedX - halfW - 4, lc.y - 11, clampedX + halfW + 4, lc.y + 4];
+          if (overlapsAny(box)) continue;
+          placedBoxes.push(box);
+          ctx.fillStyle = 'rgba(11, 18, 23, 0.72)';
+          ctx.fillRect(clampedX - halfW - 3, lc.y - 10, textW + 6, 13);
+          ctx.fillStyle = `rgba(245, 242, 234, ${Math.max(0.88, lc.alpha)})`;
+          ctx.fillText(lc.label, clampedX, lc.y);
+        }
+        ctx.restore();
+
         projectedTargetsRef.current = geom.targets.map((tgt) => {
           const proj = projectPoint3D(tgt.pos, cam, width, cssHeight);
           return { ...tgt, ...proj };
@@ -300,34 +328,13 @@ export default function Dna3DCanvas({
     cameraRef.current = createCamera({ yaw: 0.35, pitch: 0.2, zoom: 1.0, fov: 560 });
   }
 
+  const simple = depthLens === 'intuition';
+
   return (
-    <div
-      ref={containerRef}
-      className="stage-3d-viewport"
-      style={{ height: `${height}px` }}
-    >
-      <canvas
-        ref={canvasRef}
-        className="stage-3d-canvas"
-        style={{ cursor: hoveredTarget ? 'pointer' : 'grab' }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerLeave={() => {
-          dragRef.current.active = false;
-          setHoveredTarget(null);
-        }}
-        role="img"
-        aria-label={`Interactive 3D biological scene: ${scaleBadge}`}
-      />
-
-      {/* Top HUD */}
-      <div className="stage-hud-top">
-        <div className="stage-hud-badge-group">
-          <span className="stage-scale-pill">{scaleBadge}</span>
-          <span className="stage-hint-text">{hintText}</span>
-        </div>
-
+    <div className="stage-optical-frame">
+      {/* Top Optical Bezel (never collides with 3D labels!) */}
+      <div className="stage-bezel-top">
+        <span className="stage-scale-pill">{scaleBadge}</span>
         <div className="stage-hud-controls">
           {onToggleXray && (
             <button
@@ -376,40 +383,57 @@ export default function Dna3DCanvas({
         </div>
       </div>
 
-      {/* Hover Tooltip HUD */}
-      {hoveredTarget && (
-        <div className="stage-hover-card" role="status">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
-            <span
-              style={{
-                width: '9px',
-                height: '9px',
-                borderRadius: '50%',
-                background: PALETTE_3D[hoveredTarget.tier] || PALETTE_3D.ivory,
-                display: 'inline-block',
-              }}
-            />
-            <strong>{hoveredTarget.title}</strong>
-          </div>
-          <div style={{ fontSize: '0.78rem', opacity: 0.86 }}>{hoveredTarget.subtitle}</div>
-        </div>
-      )}
+      {/* Pure 3D Canvas Box */}
+      <div
+        ref={containerRef}
+        className="stage-3d-viewport-inner"
+        style={{ height: `${height}px` }}
+      >
+        <canvas
+          ref={canvasRef}
+          className="stage-3d-canvas"
+          style={{ cursor: hoveredTarget ? 'pointer' : 'grab' }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerLeave={() => {
+            dragRef.current.active = false;
+            setHoveredTarget(null);
+          }}
+          role="img"
+          aria-label={`Interactive 3D biological scene: ${scaleBadge}`}
+        />
 
-      {/* Bottom Epistemic X-Ray Legend */}
-      {xrayMode && (
-        <div className="stage-xray-legend">
-          <span>
-            <i style={{ background: PALETTE_3D.verified }} /> Tier 1 Verified (3.2%)
-          </span>
-          <span>
-            <i style={{ background: PALETTE_3D.correlated }} /> Tier 2 Correlated (11.8%)
-          </span>
-          <span>
-            <i style={{ background: PALETTE_3D.debated }} /> Tier 3 Debated (65%)
-          </span>
-          <span>
-            <i style={{ background: PALETTE_3D.unknown }} /> Tier 4 Unknown / VUS (20%)
-          </span>
+        {hoveredTarget && (
+          <div className="stage-hover-card" role="status">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
+              <span
+                style={{
+                  width: '9px',
+                  height: '9px',
+                  borderRadius: '50%',
+                  background: PALETTE_3D[hoveredTarget.tier] || PALETTE_3D.ivory,
+                  display: 'inline-block',
+                }}
+              />
+              <strong>{hoveredTarget.title}</strong>
+            </div>
+            <div style={{ fontSize: '0.78rem', opacity: 0.86 }}>{hoveredTarget.subtitle}</div>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Bezel Hint / Legend */}
+      {xrayMode ? (
+        <div className="stage-bezel-bottom">
+          <span><i style={{ background: PALETTE_3D.verified }} /> {simple ? '3.2% Proven How It Works' : 'Tier 1 Verified (3.2%)'}</span>
+          <span><i style={{ background: PALETTE_3D.correlated }} /> {simple ? '11.8% Study Link Only' : 'Tier 2 Correlated (11.8%)'}</span>
+          <span><i style={{ background: PALETTE_3D.debated }} /> {simple ? '65% Scientists Debate' : 'Tier 3 Debated (65%)'}</span>
+          <span><i style={{ background: PALETTE_3D.unknown }} /> {simple ? '20% Mystery / Uncertain (VUS)' : 'Tier 4 Unknown / VUS (20%)'}</span>
+        </div>
+      ) : (
+        <div className="stage-bezel-bottom is-hint">
+          <span>{hintText}</span>
         </div>
       )}
     </div>

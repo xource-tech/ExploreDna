@@ -97,11 +97,12 @@ export function generateHelix3DGeometry({
 
   const n = cleanSeq.length;
   const radius = 46;
-  const rise = 10.6;
+  const rise = 8.0;
   const twistPerBp = 0.598; // ~34.3 deg (10.5 bp/turn)
   const strandOffset = 2.44; // ~140 deg major/minor groove asymmetry
   const startY = -((n - 1) * rise) / 2;
   const shiftX = rnaPeptide && rnaPeptide.length > 0 ? -74 : 0;
+  const mutatedCodonSet = new Set(mutatedIndices.map((idx) => Math.floor(idx / 3)));
 
   let prevS1 = null;
   let prevS2 = null;
@@ -181,20 +182,20 @@ export function generateHelix3DGeometry({
       alpha: isMutated || isSelected ? 0.98 : 0.85,
     });
 
-    // Backbone nucleotide beads
+    // Backbone nucleotide beads (only label mutated/selected bases to avoid visual pile-up)
     spheres.push({
       pos: p1,
-      radius: isMutated || isSelected ? 8.2 : 5.8,
+      radius: isMutated || isSelected ? 8.2 : 5.6,
       color: baseColor1,
-      label: base,
+      label: isMutated || isSelected ? base : null,
       glow: isMutated || isSelected,
       ringColor: isMutated ? PALETTE_3D[tier] : isSelected ? PALETTE_3D.ivory : null,
     });
     spheres.push({
       pos: p2,
-      radius: isMutated || isSelected ? 7.4 : 5.2,
+      radius: isMutated || isSelected ? 7.4 : 5.0,
       color: baseColor2,
-      label: comp,
+      label: isMutated || isSelected ? comp : null,
       glow: false,
     });
 
@@ -225,20 +226,21 @@ export function generateHelix3DGeometry({
   // Optional parallel 3D Folded Polypeptide Amino Acid Chain
   if (rnaPeptide && rnaPeptide.length > 0) {
     const aaCount = Math.min(18, rnaPeptide.length);
-    const aaStartY = -((aaCount - 1) * 14) / 2;
+    const aaStepY = aaCount > 12 ? 9.6 : 11.4;
+    const aaStartY = -((aaCount - 1) * aaStepY) / 2;
     let prevAaPos = null;
     const isSilenced = transcriptionRate <= 15;
 
     for (let j = 0; j < aaCount; j += 1) {
       const aa = rnaPeptide[j];
-      const wobble = Math.sin(j * 0.95 + time * 1.1) * 16;
-      const depthWobble = Math.cos(j * 0.85 + time * 0.9) * 20;
-      // Sickle-cell Glu->Val hydrophobic patch kinks outward noticeably
+      const wobble = Math.sin(j * 0.95 + time * 1.1) * 14;
+      const depthWobble = Math.cos(j * 0.85 + time * 0.9) * 18;
+      // Sickle-cell Glu->Val sticky patch kinks outward noticeably
       const isSicklePatch = aa.aa3 === 'Val' && j === 6;
       const pos = {
-        x: 112 + wobble + (isSicklePatch ? 20 : 0),
-        y: aaStartY + j * 14,
-        z: depthWobble + (isSicklePatch ? 18 : 0),
+        x: 108 + wobble + (isSicklePatch ? 18 : 0),
+        y: aaStartY + j * aaStepY,
+        z: depthWobble + (isSicklePatch ? 16 : 0),
       };
 
       let aaColor = PALETTE_3D.verified;
@@ -259,14 +261,30 @@ export function generateHelix3DGeometry({
       }
       prevAaPos = pos;
 
+      const isLandmarkAa =
+        aa.isStop ||
+        isSicklePatch ||
+        mutatedCodonSet.has(j) ||
+        j === 0 ||
+        j === aaCount - 1;
+      const aaLabel = aa.isStop
+        ? 'STOP!'
+        : isSicklePatch || mutatedCodonSet.has(j)
+        ? `${aa.aa3} (#${j + 1})`
+        : j === 0
+        ? `Start (${aa.aa3})`
+        : j === aaCount - 1
+        ? `End (${aa.aa3})`
+        : null;
+
       spheres.push({
         pos,
-        radius: aa.isStop || isSicklePatch ? 9.5 : 7.0,
+        radius: aa.isStop || isSicklePatch ? 9.2 : 6.6,
         color: aaColor,
         alpha: isSilenced ? 0.28 : 0.95,
-        label: aa.isStop ? 'STOP' : aa.aa3,
-        glow: aa.isStop || isSicklePatch || tier === 'unknown',
-        ringColor: tier === 'unknown' ? PALETTE_3D.unknown : null,
+        label: aaLabel,
+        glow: Boolean(isLandmarkAa && (aa.isStop || isSicklePatch || mutatedCodonSet.has(j) || tier === 'unknown')),
+        ringColor: tier === 'unknown' || isSicklePatch || aa.isStop ? PALETTE_3D.unknown : null,
         badge: tier === 'unknown' && j === 4 ? '?' : null,
       });
 
@@ -275,13 +293,13 @@ export function generateHelix3DGeometry({
         interactiveId: `aa-${j}`,
         index: j,
         tier: aa.isStop || isSicklePatch ? 'verified' : tier,
-        title: `Codon ${j + 1}: ${aa.codon} → ${aa.name} (${aa.aa3})`,
+        title: `Word ${j + 1}: ${aa.codon} → ${aa.name} (${aa.aa3})`,
         subtitle:
           tier === 'unknown'
-            ? 'Amino acid predictable; clinical 3D impact unknown (VUS/Unknome)'
+            ? 'Building block known; whether this harms the 3D protein is uncertain'
             : aa.isStop
-            ? 'Premature Stop — ribosome terminates translation'
-            : `Biochemical class: ${aa.bioClass}`,
+            ? 'Premature Stop — protein builder stops early'
+            : `Chemical type: ${aa.bioClass}`,
         pos,
         hitRadius: 16,
       });
@@ -337,37 +355,63 @@ export function generateNucleus3DGeometry({
     }
   });
 
-  // Gene territories positioned by open vs locked vs unknown chromatin state
+  // Soft curved interior chromatin fiber clouds so nucleus feels organic
+  for (let strand = 0; strand < 6; strand += 1) {
+    let prevArc = null;
+    const basePhi = (strand - 2.5) * 0.34;
+    const phaseOff = strand * 1.05;
+    for (let k = 0; k <= 16; k += 1) {
+      const frac = k / 16;
+      const ang = phaseOff + frac * Math.PI * 1.45 + time * 0.04;
+      const rArc = 52 + Math.sin(frac * Math.PI * 2 + strand) * 34;
+      const pt = {
+        x: Math.cos(ang) * Math.cos(basePhi + frac * 0.4) * rArc,
+        y: Math.sin(basePhi + frac * 0.4) * rArc * 0.85,
+        z: Math.sin(ang) * Math.cos(basePhi + frac * 0.4) * rArc,
+      };
+      if (prevArc) {
+        lines.push({
+          p1: prevArc,
+          p2: pt,
+          color: strand % 2 === 0 ? '#2D5866' : '#3B5166',
+          width: 1.1,
+          alpha: 0.24,
+        });
+      }
+      prevArc = pt;
+    }
+  }
+
+  // Gene territories in well-separated quadrants with plain tissue labels
   const geneSpecs = [
-    { symbol: 'RHO', full: 'Rhodopsin (Eye Photoreceptor)', theta: 0.4, phi: 0.35, tier: 'verified' },
-    { symbol: 'MYH7', full: 'Cardiac β-Myosin (Heart)', theta: 1.65, phi: -0.45, tier: 'verified' },
-    { symbol: 'DRD2', full: 'Dopamine Receptor D2 (Neuron)', theta: 2.85, phi: 0.42, tier: 'verified' },
-    { symbol: 'HBB', full: 'β-Globin Hemoglobin (Blood)', theta: 4.1, phi: -0.25, tier: 'verified' },
-    { symbol: 'ACTB', full: 'β-Actin Housekeeping', theta: 5.1, phi: 0.68, tier: 'verified' },
-    { symbol: 'TMEM254', full: 'TMEM254 (Human Unknome)', theta: 2.15, phi: 0.85, tier: 'unknown' },
-    { symbol: 'C11orf96', full: 'C11orf96 (Human Unknome)', theta: 4.75, phi: -0.78, tier: 'unknown' },
+    { symbol: 'RHO', shortLabel: 'RHO · Eye', full: 'Light Sensor (Eye)', theta: 0.25, phi: 0.36, tier: 'verified' },
+    { symbol: 'MYH7', shortLabel: 'MYH7 · Heart', full: 'Heart Muscle Motor', theta: 1.55, phi: -0.46, tier: 'verified' },
+    { symbol: 'DRD2', shortLabel: 'DRD2 · Brain', full: 'Brain Signal Receiver', theta: 2.85, phi: 0.34, tier: 'verified' },
+    { symbol: 'HBB', shortLabel: 'HBB · Blood', full: 'Blood Oxygen Carrier', theta: 3.95, phi: -0.26, tier: 'verified' },
+    { symbol: 'ACTB', shortLabel: 'ACTB · Frame', full: 'Cell Structure Frame (Always On)', theta: 5.15, phi: 0.62, tier: 'verified' },
+    { symbol: 'TMEM254', shortLabel: 'TMEM254 · Mystery ?', full: 'Human Unknome (Job Unknown)', theta: 0.95, phi: -0.72, tier: 'unknown' },
+    { symbol: 'C11orf96', shortLabel: 'C11orf96 · Mystery ?', full: 'Human Unknome (Job Unknown)', theta: 4.55, phi: -0.76, tier: 'unknown' },
   ];
 
-  // Central nucleolus glow
+  // Central nucleolus glow (no colliding text label)
   spheres.push({
     pos: { x: 0, y: 0, z: 0 },
-    radius: 18,
+    radius: 16,
     color: '#25424F',
-    alpha: 0.55,
-    label: 'Nucleolus',
+    alpha: 0.5,
   });
 
   geneSpecs.forEach((g, idx) => {
     const state = chromatinStates[g.symbol] || {
       status: g.tier === 'unknown' ? 'unknown' : 'locked',
-      label: g.tier === 'unknown' ? 'Unknome · Role Unknown' : 'Compacted Heterochromatin',
-      output: g.tier === 'unknown' ? 'Expressed, biological role unknown' : 'Silenced',
+      label: g.tier === 'unknown' ? 'Mystery Gene · Job Unknown' : 'Locked Tight Against Rim',
+      output: g.tier === 'unknown' ? 'Active, biological job unknown' : 'Switched Off',
     };
 
     const isOpen = state.status === 'open';
     const isUnknown = state.status === 'unknown' || g.tier === 'unknown';
-    const r = isOpen ? 58 + (idx % 2) * 16 : isUnknown ? 96 : 128;
-    const angle = g.theta + time * (isOpen ? 0.16 : 0.05);
+    const r = isOpen ? 68 + (idx % 2) * 14 : isUnknown ? 104 : 132;
+    const angle = g.theta + time * (isOpen ? 0.14 : 0.05);
 
     const pos = {
       x: Math.cos(angle) * Math.cos(g.phi) * r,
@@ -389,9 +433,9 @@ export function generateNucleus3DGeometry({
       p2: isOpen
         ? pos
         : {
-            x: pos.x * 1.13,
-            y: pos.y * 1.13,
-            z: pos.z * 1.13,
+            x: pos.x * 1.12,
+            y: pos.y * 1.12,
+            z: pos.z * 1.12,
           },
       color,
       width: isOpen ? 2.2 : 1.5,
@@ -422,7 +466,8 @@ export function generateNucleus3DGeometry({
       pos,
       radius: isOpen ? 12.5 : isUnknown ? 10.5 : 8.0,
       color,
-      label: g.symbol,
+      label: g.shortLabel,
+      frontLabelOnly: !isOpen && !isSelected,
       badge: isUnknown ? '?' : null,
       glow: isOpen || isUnknown || isSelected,
       ringColor: isSelected ? PALETTE_3D.ivory : isUnknown ? PALETTE_3D.unknown : null,
@@ -517,14 +562,16 @@ export function generateKaryotype3DGeometry({
       });
     }
 
-    // Centromere marker + label anchor
+    // Centromere marker + label anchor (front-row only unless selected)
     spheres.push({
       pos: { x: cx, y: centromereY, z: cz },
       radius: isSelected ? 6.5 : 3.8,
       color: isSelected ? PALETTE_3D.ivory : '#171A1E',
       ringColor: isSelected ? PALETTE_3D.ivory : null,
       label: `Chr ${chr.id}`,
+      frontLabelOnly: !isSelected,
       badge: chr.tiers.unknown >= 28 && xrayMode ? `${chr.tiers.unknown}%?` : null,
+      frontBadgeOnly: !isSelected,
       glow: isSelected,
     });
 

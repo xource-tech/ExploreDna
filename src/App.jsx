@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { EXPEDITION_NODES } from './data/expeditionNodes.js';
+import { ILLUSTRATION_DATA_URLS } from './data/illustrationDataUrls.js';
 import Masthead from './components/Masthead.jsx';
 import EpistemicOverviewRibbon from './components/EpistemicOverviewRibbon.jsx';
 import ExpeditionView from './components/ExpeditionView.jsx';
@@ -76,8 +77,12 @@ export default function App() {
     }
   }
 
-  const showOverviewRibbon = activeTab === 'atlas' || activeTab === 'inspector';
+  const showOverviewRibbon = activeTab === 'atlas';
   const currentExpeditionNode = EXPEDITION_NODES[expeditionNodeId] || EXPEDITION_NODES['cell-root'];
+  const bannerScale =
+    depthLens === 'intuition' && currentExpeditionNode.newcomerScale
+      ? currentExpeditionNode.newcomerScale
+      : currentExpeditionNode.scaleBadge;
 
   return (
     <div className="app-shell">
@@ -103,13 +108,20 @@ export default function App() {
             <div className="expedition-context-banner">
               <div className="context-banner-left">
                 <img
-                  src={currentExpeditionNode.illustration}
+                  src={ILLUSTRATION_DATA_URLS[currentExpeditionNode.id] || currentExpeditionNode.illustration}
                   alt={currentExpeditionNode.title}
                   className="context-banner-thumb"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset.usedFallback && currentExpeditionNode.fallbackIllustration) {
+                      img.dataset.usedFallback = '1';
+                      img.src = currentExpeditionNode.fallbackIllustration;
+                    }
+                  }}
                 />
                 <div>
                   <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
-                    Expedition Context · {currentExpeditionNode.scaleBadge}
+                    From Your Expedition · {bannerScale}
                   </div>
                   <strong style={{ fontSize: '0.94rem' }}>{currentExpeditionNode.title}</strong>
                 </div>
@@ -120,7 +132,7 @@ export default function App() {
                 className="btn-secondary"
                 onClick={() => handleSelectTab('story')}
               >
-                ← Zoom Back to Visual Expedition
+                ← Back to Visual Expedition
               </button>
             </div>
           )}

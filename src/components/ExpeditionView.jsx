@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { EXPEDITION_NODES, EXPEDITION_ORDER } from '../data/expeditionNodes.js';
+import { ILLUSTRATION_DATA_URLS } from '../data/illustrationDataUrls.js';
 import { CELL_IDENTITY_MATRIX, SANDBOX_TEMPLATES } from '../data/curatedLoci.js';
 import { CHROMOSOMES_T2T } from '../data/chromosomesT2T.js';
 import { EPISTEMIC_TIERS } from '../data/epistemicTiers.js';
@@ -33,11 +34,15 @@ export default function ExpeditionView({
   const [helixPreset, setHelixPreset] = useState('sickle');
   const [globeTier, setGlobeTier] = useState(null);
 
+  const simple = depthLens === 'intuition';
   const node = EXPEDITION_NODES[activeNodeId] || EXPEDITION_NODES['cell-root'];
   const currentStep = node.steps[stepIdx] || node.steps[0];
   const activeHotspot =
     node.hotspots.find((h) => h.id === (selectedHotspotId || currentStep.hotspotId)) ||
     node.hotspots[0];
+
+  const displayScale = simple && node.newcomerScale ? node.newcomerScale : node.scaleBadge;
+  const hotspotLabel = (hs) => (simple && hs.newcomerTitle ? hs.newcomerTitle : hs.title);
 
   // Build clickable Zoom Breadcrumb Trail from root to active node
   const trail = [];
@@ -52,10 +57,12 @@ export default function ExpeditionView({
   function enterNode(targetId) {
     if (!EXPEDITION_NODES[targetId]) return;
     onSelectNode(targetId);
+    setStageMode('illustration');
     setStepIdx(0);
     setSelectedHotspotId(null);
     setIsCameraZoomed(false);
     setShowMap(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function selectStep(nextIdx) {
@@ -75,13 +82,23 @@ export default function ExpeditionView({
     }
   }
 
+  function handleImgError(fallbackUrl) {
+    return (e) => {
+      if (!fallbackUrl) return;
+      const img = e.currentTarget;
+      if (img.dataset.usedFallback) return;
+      img.dataset.usedFallback = '1';
+      img.src = fallbackUrl;
+    };
+  }
+
   // Smooth clamped pan & zoom transform inside optical illustration frame
   let camStyle = { transform: 'scale(1) translate(0%, 0%)' };
   if (isCameraZoomed && activeHotspot) {
-    const s = activeHotspot.zoomScale || 1.55;
-    const maxShift = (1 - 1 / s) * 46;
-    const tx = Math.max(-maxShift, Math.min(maxShift, (50 - activeHotspot.x) * 0.72));
-    const ty = Math.max(-maxShift, Math.min(maxShift, (50 - activeHotspot.y) * 0.72));
+    const s = activeHotspot.zoomScale || 1.25;
+    const maxShift = (1 - 1 / s) * 44;
+    const tx = Math.max(-maxShift, Math.min(maxShift, (50 - activeHotspot.x) * 0.55));
+    const ty = Math.max(-maxShift, Math.min(maxShift, (50 - activeHotspot.y) * 0.55));
     camStyle = {
       transform: `scale(${s}) translate(${tx.toFixed(2)}%, ${ty.toFixed(2)}%)`,
     };
@@ -151,9 +168,6 @@ export default function ExpeditionView({
                 onClick={() => enterNode(crumb.id)}
               >
                 <span>{crumb.shortTitle}</span>
-                <span className="mono" style={{ opacity: 0.72, fontSize: '0.7rem' }}>
-                  ({crumb.scaleBadge.split('·')[0].trim()})
-                </span>
               </button>
             </span>
           ))}
@@ -174,9 +188,9 @@ export default function ExpeditionView({
         <div className="sheet-panel expedition-map-drawer" aria-label="All 6 Illustrated Exploration Worlds">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
             <div>
-              <h3 style={{ fontSize: '1.05rem' }}>Complete Genomic Expedition Map — Choose Any Scale to Explore</h3>
+              <h3 style={{ fontSize: '1.05rem' }}>Complete Genomic Expedition Map — Choose Any View to Explore</h3>
               <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
-                Start from the living cell nucleus and zoom down any branch, or jump straight to the unknown frontier.
+                Start from the living cell and zoom down any path, or jump straight to the unknown frontier.
               </p>
             </div>
             <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--tier-verified)' }}>
@@ -198,15 +212,15 @@ export default function ExpeditionView({
                   onClick={() => enterNode(item.id)}
                 >
                   <img
-                    src={item.illustration}
+                    src={ILLUSTRATION_DATA_URLS[item.id] || item.illustration}
                     alt={item.title}
                     className="map-node-thumb"
-                    loading="lazy"
+                    onError={handleImgError(item.fallbackIllustration)}
                   />
                   <div className="map-node-meta">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px' }}>
                       <span className="mono" style={{ fontSize: '0.68rem', color: 'var(--ink-muted)' }}>
-                        {item.scaleBadge.split('·')[0].trim()}
+                        {simple ? (item.newcomerScale?.split('·')[0].trim() || item.shortTitle) : item.scaleBadge.split('·')[0].trim()}
                       </span>
                       {isVisited && (
                         <span className="mono" style={{ fontSize: '0.68rem', color: 'var(--tier-verified)' }}>
@@ -228,9 +242,9 @@ export default function ExpeditionView({
         <div className="story-canvas-col">
           {stageMode === 'illustration' ? (
             <div className="stage-optical-frame">
-              {/* Top Optical Bezel (never covers artwork) */}
+              {/* Top Optical Bezel */}
               <div className="stage-bezel-top">
-                <span className="stage-scale-pill">{node.scaleBadge}</span>
+                <span className="stage-scale-pill">{displayScale}</span>
                 <div className="stage-hud-controls">
                   <button
                     id="stage-mode-illustration"
@@ -263,7 +277,7 @@ export default function ExpeditionView({
                       className="hud-btn"
                       onClick={() => setIsCameraZoomed(false)}
                     >
-                      Full Plate
+                      Full Overview
                     </button>
                   )}
                 </div>
@@ -273,16 +287,25 @@ export default function ExpeditionView({
               <div className="artwork-stage-box">
                 <div className="artwork-camera-layer" style={camStyle}>
                   <img
-                    src={node.illustration}
+                    key={node.id}
+                    src={ILLUSTRATION_DATA_URLS[node.id] || node.illustration}
                     alt={node.title}
                     className="artwork-plate-img"
+                    onError={handleImgError(node.fallbackIllustration)}
                   />
 
                   {/* 4 Interactive Hotspot Pins */}
                   {node.hotspots.map((hs, idx) => {
                     const isActive = activeHotspot.id === hs.id;
                     const tierColor = EPISTEMIC_TIERS[hs.tier]?.color || '#156E56';
-                    const tagOnLeft = hs.x >= 56;
+                    const tagOnLeft = hs.x >= 50;
+                    const labelText = hotspotLabel(hs);
+                    const xrayWord = {
+                      verified: 'Proven',
+                      correlated: 'Linked',
+                      debated: 'Debated',
+                      unknown: 'Mystery',
+                    }[hs.tier];
                     return (
                       <button
                         key={hs.id}
@@ -290,55 +313,56 @@ export default function ExpeditionView({
                         type="button"
                         className={`hotspot-pin hotspot-pin--${hs.tier} ${
                           isActive ? 'is-active' : ''
-                        } ${tagOnLeft ? 'is-tag-left' : ''}`}
+                        } ${tagOnLeft ? 'is-tag-left' : ''} ${
+                          isCameraZoomed && !isActive ? 'is-dimmed' : ''
+                        }`}
                         style={{ left: `${hs.x}%`, top: `${hs.y}%` }}
                         onClick={() => selectHotspot(hs)}
-                        title={hs.title}
+                        title={labelText}
                       >
                         <span className="hotspot-num">{idx + 1}</span>
                         {isActive && (
                           <span className="hotspot-tag" style={{ borderColor: tierColor }}>
-                            {xrayMode
-                              ? `Tier ${EPISTEMIC_TIERS[hs.tier].tierNumber}: ${hs.title}`
-                              : hs.title}
+                            {labelText}
                           </span>
                         )}
-                        {!isActive && xrayMode && (
+                        {!isActive && !isCameraZoomed && xrayMode && (
                           <span className="hotspot-tag is-compact" style={{ borderColor: tierColor }}>
-                            T{EPISTEMIC_TIERS[hs.tier].tierNumber}
+                            {simple ? xrayWord : `Tier ${EPISTEMIC_TIERS[hs.tier].tierNumber}`}
                           </span>
                         )}
                       </button>
                     );
                   })}
 
-                  {/* Clickable On-Canvas Branch Zoom Portals */}
-                  {node.canvasPortals.map((portal) => (
-                    <button
-                      key={portal.targetId}
-                      id={`canvas-portal-${portal.targetId}`}
-                      type="button"
-                      className="canvas-zoom-portal"
-                      style={{ left: `${portal.x}%`, top: `${portal.y}%` }}
-                      onClick={() => enterNode(portal.targetId)}
-                    >
-                      <span>⊕ {portal.label}</span>
-                    </button>
-                  ))}
+                  {/* Clickable On-Canvas Branch Zoom Portals (only shown in unzoomed Full Overview so they never clip) */}
+                  {!isCameraZoomed &&
+                    node.canvasPortals.map((portal) => (
+                      <button
+                        key={portal.targetId}
+                        id={`canvas-portal-${portal.targetId}`}
+                        type="button"
+                        className="canvas-zoom-portal"
+                        style={{ left: `${portal.x}%`, top: `${portal.y}%` }}
+                        onClick={() => enterNode(portal.targetId)}
+                      >
+                        <span>⊕ {portal.label}</span>
+                      </button>
+                    ))}
                 </div>
               </div>
 
               {/* Bottom Optical Legend / Hint Bezel */}
               {xrayMode ? (
                 <div className="stage-bezel-bottom">
-                  <span><i style={{ background: '#22B58B' }} /> Tier 1 Verified (3.2%)</span>
-                  <span><i style={{ background: '#4599E8' }} /> Tier 2 Correlated (11.8%)</span>
-                  <span><i style={{ background: '#E59A38' }} /> Tier 3 Debated (65%)</span>
-                  <span><i style={{ background: '#E06346' }} /> Tier 4 Unknown / VUS (20%)</span>
+                  <span><i style={{ background: '#22B58B' }} /> {simple ? '3.2% Proven How It Works' : 'Tier 1 Verified (3.2%)'}</span>
+                  <span><i style={{ background: '#4599E8' }} /> {simple ? '11.8% Study Link Only' : 'Tier 2 Correlated (11.8%)'}</span>
+                  <span><i style={{ background: '#E59A38' }} /> {simple ? '65% Scientists Debate' : 'Tier 3 Debated (65%)'}</span>
+                  <span><i style={{ background: '#E06346' }} /> {simple ? '20% Still a Mystery (47% of Patient Tests Uncertain)' : 'Tier 4 Unknown / VUS (20%)'}</span>
                 </div>
               ) : (
                 <div className="stage-bezel-bottom is-hint">
-                  <span>Click numbered hotspots (1–4) to zoom &amp; inspect · Click ⊕ portals on the artwork to dive deeper</span>
+                  <span>Click numbered spots (1–4) to inspect · Click ⊕ zoom portals on the artwork to dive deeper</span>
                 </div>
               )}
             </div>
@@ -346,12 +370,13 @@ export default function ExpeditionView({
             <div>
               <Dna3DCanvas
                 scene={node.scene3d}
-                scaleBadge={node.scaleBadge}
-                hintText="Drag 360° to orbit · Click glowing 3D structures"
+                scaleBadge={displayScale}
+                hintText="Drag 360° to rotate · Click glowing 3D shapes to inspect"
                 xrayMode={xrayMode}
                 onToggleXray={() => setXrayMode((v) => !v)}
                 sceneProps={sceneProps}
-                height={435}
+                depthLens={depthLens}
+                height={318}
               />
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', flexWrap: 'wrap', gap: '8px' }}>
                 <button
@@ -392,21 +417,21 @@ export default function ExpeditionView({
                         className={`pill-filter ${loopIntact ? 'is-active' : ''}`}
                         onClick={() => setLoopIntact((v) => !v)}
                       >
-                        Loop: {loopIntact ? 'Intact' : 'Broken'}
+                        3D Loop: {loopIntact ? 'Intact' : 'Broken'}
                       </button>
                       <button
                         type="button"
                         className={`pill-filter ${enhancerActive ? 'is-active' : ''}`}
                         onClick={() => setEnhancerActive((v) => !v)}
                       >
-                        Enhancer: {enhancerActive ? 'ON' : 'OFF'}
+                        Dimmer Switch: {enhancerActive ? 'ON' : 'OFF'}
                       </button>
                       <button
                         type="button"
                         className={`pill-filter ${promoterMethylated ? 'is-active' : ''}`}
                         onClick={() => setPromoterMethylated((v) => !v)}
                       >
-                        Methylation: {promoterMethylated ? 'LOCKED' : 'CLEAR'}
+                        Off Padlock: {promoterMethylated ? 'LOCKED' : 'OPEN'}
                       </button>
                     </>
                   )}
@@ -418,7 +443,7 @@ export default function ExpeditionView({
                         className={`pill-filter ${helixPreset === k ? 'is-active' : ''}`}
                         onClick={() => setHelixPreset(k)}
                       >
-                        {k === 'wild' ? 'Normal' : k === 'sickle' ? 'Sickle' : k === 'frameshift' ? 'Frameshift' : 'VUS'}
+                        {k === 'wild' ? 'Normal' : k === 'sickle' ? 'Sickle Cell' : k === 'frameshift' ? 'Deleted Letter' : 'Uncertain (VUS)'}
                       </button>
                     ))}
                   {node.scene3d === 'frontier3d' &&
@@ -429,11 +454,24 @@ export default function ExpeditionView({
                         className={`pill-filter ${globeTier === t ? 'is-active' : ''}`}
                         onClick={() => setGlobeTier((prev) => (prev === t ? null : t))}
                       >
-                        {EPISTEMIC_TIERS[t].shortName}
+                        {simple
+                          ? t === 'verified'
+                            ? 'Proven'
+                            : t === 'correlated'
+                            ? 'Study Links'
+                            : t === 'debated'
+                            ? 'Debated'
+                            : 'Mystery'
+                          : EPISTEMIC_TIERS[t].shortName}
                       </button>
                     ))}
                 </div>
               </div>
+              {node.scene3d === 'nucleus' && (
+                <div style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)', marginTop: '6px' }}>
+                  <strong>Gene Key:</strong> RHO = Eye light sensor · MYH7 = Heart muscle motor · DRD2 = Brain signal receiver · HBB = Blood oxygen · ACTB = Cell frame (always on) · ? = Mystery &quot;Unknome&quot; gene
+                </div>
+              )}
             </div>
           )}
 
@@ -443,11 +481,11 @@ export default function ExpeditionView({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span className="mono" style={{ fontSize: '0.74rem', color: 'var(--ink-muted)' }}>
-                    HOTSPOT #{node.hotspots.findIndex((h) => h.id === activeHotspot.id) + 1}
+                    SPOT #{node.hotspots.findIndex((h) => h.id === activeHotspot.id) + 1}
                   </span>
-                  <strong>{activeHotspot.title}</strong>
+                  <strong>{hotspotLabel(activeHotspot)}</strong>
                 </div>
-                <TierBadge tier={activeHotspot.tier} />
+                <TierBadge tier={activeHotspot.tier} depthLens={depthLens} />
               </div>
               <p style={{ fontSize: '0.86rem', color: 'var(--ink-secondary)' }}>
                 {activeHotspot.detail[depthLens]}
@@ -458,7 +496,7 @@ export default function ExpeditionView({
 
         {/* RIGHT COLUMN: Step-by-Step Visual Guide */}
         <aside className="sheet-panel story-narrative-col">
-          <div className="editorial-kicker" style={{ textTransform: 'none' }}>{node.scaleBadge}</div>
+          <div className="editorial-kicker" style={{ textTransform: 'none' }}>{displayScale}</div>
           <h2 id="expedition-section-heading" className="story-chapter-title">
             {node.title}
           </h2>
@@ -489,10 +527,10 @@ export default function ExpeditionView({
               <span className="editorial-kicker" style={{ marginBottom: 0 }}>
                 Visual Guide · Step {currentStep.stepNumber} of {node.steps.length}
               </span>
-              <TierBadge tier={currentStep.tier} />
+              <TierBadge tier={currentStep.tier} depthLens={depthLens} />
             </div>
 
-            <StepDiagramSvg diagramId={currentStep.diagramId} />
+            <StepDiagramSvg diagramId={currentStep.diagramId} depthLens={depthLens} />
 
             <h3 style={{ fontSize: '1.02rem', marginTop: '10px', marginBottom: '6px' }}>
               {currentStep.title}
@@ -570,17 +608,17 @@ export default function ExpeditionView({
                 onClick={() => enterNode(br.targetId)}
               >
                 <img
-                  src={target.illustration}
+                  src={ILLUSTRATION_DATA_URLS[target.id] || target.illustration}
                   alt={target.title}
                   className="branch-thumb-img"
-                  loading="lazy"
+                  onError={handleImgError(target.fallbackIllustration)}
                 />
                 <div className="branch-card-body">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
                     <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
-                      Scale: {br.scale}
+                      {br.scale}
                     </span>
-                    <TierBadge tier={br.tier} />
+                    <TierBadge tier={br.tier} depthLens={depthLens} />
                   </div>
                   <strong style={{ fontSize: '0.96rem' }}>{br.title}</strong>
                   <p style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
@@ -602,13 +640,13 @@ export default function ExpeditionView({
               >
                 <div className="branch-card-body">
                   <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--tier-unknown)' }}>
-                    Live NCBI ClinVar API
+                    Patient DNA Database (ClinVar)
                   </span>
-                  <strong style={{ fontSize: '0.96rem' }}>Inspect Live BRCA1 Variants</strong>
+                  <strong style={{ fontSize: '0.96rem' }}>Look Up Real BRCA1 Test Results</strong>
                   <p style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
-                    See real-time counts: ~3,933 Pathogenic vs. ~4,886 Unknown VUS.
+                    Compare 3,933 proven high-risk changes against 4,886 uncertain results (VUS).
                   </p>
-                  <span className="branch-cta-link">Open Live Inspector →</span>
+                  <span className="branch-cta-link">Open Live Search →</span>
                 </div>
               </button>
               <button
@@ -619,13 +657,13 @@ export default function ExpeditionView({
               >
                 <div className="branch-card-body">
                   <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--tier-unknown)' }}>
-                    Tier 4 Unknome Example
+                    Mystery Gene Example
                   </span>
-                  <strong style={{ fontSize: '0.96rem' }}>Inspect Unknome Gene C11orf96</strong>
+                  <strong style={{ fontSize: '0.96rem' }}>Look Up Mystery Gene C11orf96</strong>
                   <p style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
-                    Verify what Ensembl knows about its letters vs. zero assigned biological pathway.
+                    See what science knows about its DNA letters vs. its zero known biological job.
                   </p>
-                  <span className="branch-cta-link">Open Live Inspector →</span>
+                  <span className="branch-cta-link">Open Live Search →</span>
                 </div>
               </button>
             </>

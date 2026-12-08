@@ -6,11 +6,11 @@ import { complementBase, transcribeToRna, translateRnaToProtein } from '../utils
 import TierBadge from './TierBadge.jsx';
 
 const SCALES = [
-  { id: 'cell', unit: '10 µm · Nucleus', name: '1. Cell Identity & Epigenetics' },
-  { id: 'karyotype', unit: '5 µm · 24 Chromosomes', name: '2. T2T Human Karyotype' },
-  { id: 'chromatin', unit: '30 nm · 3D TAD Loop', name: '3. 3D Chromatin Folding' },
-  { id: 'locus', unit: '10 kb–1 Mb · Real Loci', name: '4. Real Human Gene Loci' },
-  { id: 'helix', unit: '0.34 nm · Base Pairs', name: '5. Antiparallel Helix & Code' },
+  { id: 'karyotype', unit: '5 µm · 24 Chromosomes', newcomerUnit: 'All 24 Chapters', name: '1. T2T Human Karyotype', newcomerName: '1. Complete 24-Chromosome Map' },
+  { id: 'cell', unit: '10 µm · Nucleus', newcomerUnit: 'Inside a Cell', name: '2. Cell Identity & Epigenetics', newcomerName: '2. How Cells Turn Genes On/Off' },
+  { id: 'chromatin', unit: '30 nm · 3D TAD Loop', newcomerUnit: '3D DNA Loops', name: '3. 3D Chromatin Folding', newcomerName: '3. How Distant Switches Touch' },
+  { id: 'locus', unit: '10 kb–1 Mb · Real Loci', newcomerUnit: 'Real Human Genes', name: '4. Real Human Gene Loci', newcomerName: '4. Real Genes: Solved vs. Unknown' },
+  { id: 'helix', unit: '0.34 nm · Base Pairs', newcomerUnit: 'Individual Letters', name: '5. Antiparallel Helix & Code', newcomerName: '5. Twin DNA Strands & Code' },
 ];
 
 const HELIX_SNIPPET = 'ATGGTGCATCTGACTCCTGAGGAGAAG'; // 27 bp -> 9 codons of HBB
@@ -21,7 +21,8 @@ export default function AtlasView({
   onOpenSandbox,
   onOpenInspector,
 }) {
-  const [activeScale, setActiveScale] = useState(initialLocusId ? 'locus' : 'cell');
+  const isNewcomer = depthLens === 'intuition';
+  const [activeScale, setActiveScale] = useState(initialLocusId ? 'locus' : 'karyotype');
   const [selectedCellId, setSelectedCellId] = useState('photoreceptor');
   const [selectedChrId, setSelectedChrId] = useState('11');
 
@@ -89,10 +90,14 @@ export default function AtlasView({
       <div className="section-header">
         <div>
           <h2 id="atlas-section-heading" className="section-title">
-            Pillar 03 · Multi-Scale Real Human Genome Atlas
+            {isNewcomer
+              ? 'Pillar 03 · 24-Chromosome & Real Human Gene Atlas'
+              : 'Pillar 03 · Multi-Scale Real Human Genome Atlas'}
           </h2>
           <p className="section-lead">
-            Zoom smoothly from a living cell nucleus down to individual hydrogen-bonded nucleotides—tracking at every scale what science has proven versus what remains unmapped.
+            {isNewcomer
+              ? 'Explore all 24 human chromosomes, see why eye cells differ from heart cells, and compare solved genes against mysteries.'
+              : 'Zoom smoothly from a living cell nucleus down to individual hydrogen-bonded nucleotides—tracking at every scale what science has proven versus what remains unmapped.'}
           </p>
         </div>
       </div>
@@ -109,8 +114,8 @@ export default function AtlasView({
             className={`scale-btn ${activeScale === sc.id ? 'is-active' : ''}`}
             onClick={() => setActiveScale(sc.id)}
           >
-            <span className="scale-unit">{sc.unit}</span>
-            <span className="scale-name">{sc.name}</span>
+            <span className="scale-unit">{isNewcomer ? sc.newcomerUnit : sc.unit}</span>
+            <span className="scale-name">{isNewcomer ? sc.newcomerName : sc.name}</span>
           </button>
         ))}
       </div>
@@ -125,7 +130,11 @@ export default function AtlasView({
                 {CELL_IDENTITY_MATRIX.intro[depthLens]}
               </p>
             </div>
-            <TierBadge tier="verified" customLabel="Verified Mechanism + Unknome Overlap" />
+            <TierBadge
+              tier="verified"
+              depthLens={depthLens}
+              customLabel={isNewcomer ? 'Proven Mechanism + Open Questions' : 'Verified Mechanism + Unknome Overlap'}
+            />
           </div>
 
           <div className="cell-cards-row" role="group" aria-label="Select Human Cell Type">
@@ -152,7 +161,7 @@ export default function AtlasView({
               </span>
             </div>
             <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--tier-verified)' }}>
-              Same A/T/C/G book · Different epigenetic bookmarks
+              Same A/T/C/G book · Different cellular bookmarks
             </span>
           </div>
 
@@ -161,9 +170,9 @@ export default function AtlasView({
               <thead>
                 <tr>
                   <th>Real Human Gene</th>
-                  <th>Chromatin Accessibility in {selectedCell.name}</th>
+                  <th>{isNewcomer ? `Open or Locked in ${selectedCell.name}` : `Chromatin Accessibility in ${selectedCell.name}`}</th>
                   <th>Molecular Result</th>
-                  <th>Epistemic Tier</th>
+                  <th>{isNewcomer ? 'What Science Knows' : 'Epistemic Tier'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -181,7 +190,7 @@ export default function AtlasView({
                       </td>
                       <td style={{ color: 'var(--ink-secondary)' }}>{state.output}</td>
                       <td>
-                        <TierBadge tier={gene.tier} />
+                        <TierBadge tier={gene.tier} depthLens={depthLens} />
                       </td>
                     </tr>
                   );
@@ -197,17 +206,21 @@ export default function AtlasView({
         <div className="sheet-panel">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '12px', marginBottom: '18px' }}>
             <div>
-              <h3>Complete Gapless Human Karyotype (T2T-CHM13v2.0 + T2T-Y)</h3>
+              <h3>
+                {isNewcomer
+                  ? 'All 24 Human Chromosomes (First Completed End-to-End in 2022–2023)'
+                  : 'Complete Gapless Human Karyotype (T2T-CHM13v2.0 + T2T-Y)'}
+              </h3>
               <p style={{ color: 'var(--ink-secondary)', fontSize: '0.9rem', marginTop: '4px', maxWidth: '72ch' }}>
                 {depthLens === 'intuition'
-                  ? 'All 24 human chromosomes drawn to relative physical length (~3.12 billion base pairs total including X & Y). Select any chromosome to see which parts are mapped protein recipes versus newly closed repetitive frontiers.'
+                  ? 'Your DNA comes packed into 24 distinct chromosome "volumes" (1–22 plus X & Y), totaling ~3.12 billion letters. Click any chromosome below to see which pieces are solved protein recipes versus brand-new repeating territories.'
                   : depthLens === 'mechanism'
                   ? 'Every ideogram highlights the centromere constriction (p-arm vs. q-arm), acrocentric rDNA short arms (13, 14, 15, 21, 22), and the 4-tier epistemic composition across coding CDS, Zoonomia constraint, repeats, and uncharacterized T2T satellites.'
                   : 'Coordinates & lengths follow T2T-CHM13v2.0 (Nurk et al., Science 2022, PMID:35357919) and HG002 T2T-Y (Rhie et al., Nature 2023, PMID:37612507), summing to 3,117,275,501 bp across 22 autosomes + X + Y.'}
               </p>
             </div>
             <span className="mono" style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-              Total 24-chr length: {(TOTAL_T2T_WITH_Y_BP / 1e9).toFixed(3)} Gb
+              {isNewcomer ? 'Total length: 3.12 billion letters' : `Total 24-chr length: ${(TOTAL_T2T_WITH_Y_BP / 1e9).toFixed(3)} Gb`}
             </span>
           </div>
 
@@ -251,7 +264,11 @@ export default function AtlasView({
                       />
                     </svg>
                     <span className="chr-label">Chr {chr.id}</span>
-                    <span className="chr-mb">{(chr.lengthBp / 1e6).toFixed(1)} Mb</span>
+                    <span className="chr-mb">
+                      {isNewcomer
+                        ? `${Math.round(chr.lengthBp / 1e6)}M letters`
+                        : `${(chr.lengthBp / 1e6).toFixed(1)} Mb`}
+                    </span>
                   </button>
                 );
               })}
@@ -262,13 +279,27 @@ export default function AtlasView({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
                 <h3 style={{ fontSize: '1.15rem' }}>{selectedChr.name}</h3>
                 {selectedChr.isAcrocentric && (
-                  <TierBadge tier="unknown" customLabel="Acrocentric T2T Arm" />
+                  <TierBadge
+                    tier="unknown"
+                    depthLens={depthLens}
+                    customLabel={isNewcomer ? 'Dense Repeating Top Arm' : 'Acrocentric T2T Arm'}
+                  />
                 )}
               </div>
               <div className="mono" style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', display: 'grid', gap: '4px', marginBottom: '12px' }}>
-                <div>Length (T2T): <strong>{selectedChr.lengthBp.toLocaleString()} bp</strong></div>
+                <div>
+                  {isNewcomer ? 'Total DNA letters:' : 'Length (T2T):'}{' '}
+                  <strong>{selectedChr.lengthBp.toLocaleString()} {isNewcomer ? 'letters' : 'bp'}</strong>
+                </div>
                 <div>Protein-coding genes: <strong>{selectedChr.codingGenes.toLocaleString()}</strong></div>
-                <div>New DNA closed in T2T (2022–23): <strong>+{selectedChr.t2tNewMb} Mb</strong></div>
+                <div>
+                  {isNewcomer ? 'Newly unlocked in 2022–23:' : 'New DNA closed in T2T (2022–23):'}{' '}
+                  <strong>
+                    {isNewcomer
+                      ? `+${selectedChr.t2tNewMb} million letters`
+                      : `+${selectedChr.t2tNewMb} Mb`}
+                  </strong>
+                </div>
               </div>
 
               <div className="proportion-bar" style={{ height: '22px', marginBottom: '8px' }}>
@@ -287,11 +318,13 @@ export default function AtlasView({
               </div>
 
               <div style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)', marginBottom: '12px' }}>
-                Verified {selectedChr.tiers.verified}% · Correlated {selectedChr.tiers.correlated}% · Debated {selectedChr.tiers.debated}% · Unknown {selectedChr.tiers.unknown}%
+                {isNewcomer
+                  ? `Proven ${selectedChr.tiers.verified}% · Linked ${selectedChr.tiers.correlated}% · Debated ${selectedChr.tiers.debated}% · Mystery ${selectedChr.tiers.unknown}%`
+                  : `Verified ${selectedChr.tiers.verified}% · Correlated ${selectedChr.tiers.correlated}% · Debated ${selectedChr.tiers.debated}% · Unknown ${selectedChr.tiers.unknown}%`}
               </div>
 
               <div style={{ marginBottom: '12px' }}>
-                <div className="editorial-kicker">Landmark Verified &amp; Unknown Features</div>
+                <div className="editorial-kicker">Landmark Proven &amp; Open Features</div>
                 <ul className="fact-list">
                   {selectedChr.highlights.map((h) => (
                     <li key={h}>{h}</li>
@@ -322,7 +355,11 @@ export default function AtlasView({
                   : 'Modeled on the human Chr 7 SHH–ZRS TAD (Lettice et al., PMID:12837695; Williamson et al., Nat Genet 2016): deleting CTCF anchors or inverting TAD boundaries causes severe limb/developmental mis-regulation even with an intact SHH protein.'}
               </p>
             </div>
-            <TierBadge tier="verified" customLabel="Verified 3D Mechanism" />
+            <TierBadge
+              tier="verified"
+              depthLens={depthLens}
+              customLabel={isNewcomer ? 'Proven 3D Folding' : 'Verified 3D Mechanism'}
+            />
           </div>
 
           <div className="loop-grid">
@@ -483,7 +520,17 @@ export default function AtlasView({
                   className={`pill-filter ${tierFilter === t ? 'is-active' : ''}`}
                   onClick={() => setTierFilter(t)}
                 >
-                  {t === 'all' ? 'All Tiers (7)' : EPISTEMIC_TIERS[t].shortName}
+                  {t === 'all'
+                    ? 'All Stories (7)'
+                    : isNewcomer
+                    ? t === 'verified'
+                      ? 'Proven'
+                      : t === 'correlated'
+                      ? 'Linked Only'
+                      : t === 'debated'
+                      ? 'Debated'
+                      : 'Mystery'
+                    : EPISTEMIC_TIERS[t].shortName}
                 </button>
               ))}
             </div>
@@ -512,7 +559,7 @@ export default function AtlasView({
             <div>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
                 <h4 style={{ fontSize: '1.15rem', fontWeight: 600 }}>{selectedLocus.name}</h4>
-                <TierBadge tier={selectedLocus.tier} />
+                <TierBadge tier={selectedLocus.tier} depthLens={depthLens} />
               </div>
               <div className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
                 {selectedLocus.coords} · {selectedLocus.category}
@@ -538,7 +585,7 @@ export default function AtlasView({
                   })
                 }
               >
-                Inspect Live Clinical Data →
+                {isNewcomer ? 'Open in Live Search →' : 'Inspect Live Clinical Data →'}
               </button>
             </div>
           </div>
@@ -595,9 +642,13 @@ export default function AtlasView({
             <div className="locus-feature-detail">
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
                 <strong>{selectedFeature.label}</strong>
-                <TierBadge tier={selectedFeature.tier} />
+                <TierBadge tier={selectedFeature.tier} depthLens={depthLens} />
               </div>
-              <p style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>{selectedFeature.detail}</p>
+              <p style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
+                {isNewcomer && selectedFeature.newcomerDetail
+                  ? selectedFeature.newcomerDetail
+                  : selectedFeature.detail}
+              </p>
             </div>
           </div>
 
@@ -609,7 +660,9 @@ export default function AtlasView({
             <div className="reality-box">
               <div className="editorial-kicker">Verified Reality</div>
               <p style={{ fontSize: '0.9rem', color: 'var(--ink-secondary)' }}>
-                {selectedLocus.mythReality.reality}
+                {isNewcomer && selectedLocus.mythReality.newcomerReality
+                  ? selectedLocus.mythReality.newcomerReality
+                  : selectedLocus.mythReality.reality}
               </p>
             </div>
           </div>
@@ -621,16 +674,24 @@ export default function AtlasView({
         <div className="sheet-panel">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '12px', marginBottom: '14px' }}>
             <div>
-              <h3>0.34 nm Antiparallel Double Helix &amp; Where Sequence Rules Stop</h3>
+              <h3>
+                {isNewcomer
+                  ? 'Twin DNA Strands & How Letters Read Into Protein Beads'
+                  : '0.34 nm Antiparallel Double Helix & Where Sequence Rules Stop'}
+              </h3>
               <p style={{ color: 'var(--ink-secondary)', fontSize: '0.9rem', marginTop: '4px', maxWidth: '72ch' }}>
                 {depthLens === 'intuition'
-                  ? 'Two complementary strands run in opposite chemical directions (5′→3′ and 3′←5′). A always pairs with T (2 hydrogen bonds) and C always pairs with G (3 bonds). Click any rung below to trace how 3-letter codons build amino acids—and where certainty ends.'
+                  ? 'Two complementary strands run in opposite chemical directions. A always pairs with T (2 tiny magnetic bonds) and C always pairs with G (3 bonds). Click any rung below to trace how 3-letter words build amino acids—and where certainty ends.'
                   : depthLens === 'mechanism'
                   ? 'Antiparallel deoxyribose-phosphate backbones align Watson-Crick base pairs every 0.34 nm (~10.5 bp/turn). RNA Pol II copies the sense coding code into mRNA (T→U), and ribosomes translate triplets via the universal 64-codon table.'
                   : 'X-ray diffraction (Franklin/Gosling & Watson/Crick 1953) + Nirenberg/Khorana codon deciphering (1961–66) yield 100% deterministic DNA→Amino-Acid translation, whereas predicting 3D protein folding and cellular fitness remains probabilistic (AlphaFold3 / MAVE assays).'}
               </p>
             </div>
-            <TierBadge tier="verified" customLabel="Code Verified · Folding Context Complex" />
+            <TierBadge
+              tier="verified"
+              depthLens={depthLens}
+              customLabel={isNewcomer ? 'Code Proven · 3D Shape Complex' : 'Code Verified · Folding Context Complex'}
+            />
           </div>
 
           <div className="helix-track" role="group" aria-label="Interactive HBB Double Helix Nucleotides">
@@ -657,7 +718,9 @@ export default function AtlasView({
 
           <div className="epistemic-split-cols" style={{ marginTop: '16px' }}>
             <div className="recessed-well">
-              <div className="editorial-kicker">Tier 1 · Mechanistically Verified Here</div>
+              <div className="editorial-kicker">
+                {isNewcomer ? 'Proven Here (Step-by-Step Chemistry)' : 'Tier 1 · Mechanistically Verified Here'}
+              </div>
               <p style={{ fontSize: '0.9rem', marginBottom: '8px' }}>
                 Position <strong>#{selectedHelixIndex + 1}</strong>: Coding strand <strong className="mono">5′-{activeBase}-3′</strong> pairs with template <strong className="mono">3′-{activeComp}-5′</strong> via <strong>{activeHbonds} hydrogen bonds</strong>.
               </p>
@@ -670,7 +733,9 @@ export default function AtlasView({
             </div>
 
             <div className="recessed-well">
-              <div className="editorial-kicker">Tier 4 · Where Simple Code Prediction Stops</div>
+              <div className="editorial-kicker">
+                {isNewcomer ? 'What Letters Alone Cannot Tell Us' : 'Tier 4 · Where Simple Code Prediction Stops'}
+              </div>
               <p style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
                 Reading DNA letters deterministically gives the amino acid sequence—but it <strong>cannot</strong> by itself reveal whether this locus is epigenetically locked in a brain cell, how alternative splicing edits the message, or whether a random missense change alters disease risk without clinical evidence.
               </p>
@@ -716,7 +781,7 @@ export default function AtlasView({
           <div className="reality-box">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
               <span className="editorial-kicker" style={{ marginBottom: 0 }}>What Science Knows Today</span>
-              <TierBadge tier={activeMyth.tier} />
+              <TierBadge tier={activeMyth.tier} depthLens={depthLens} />
             </div>
             <p style={{ fontSize: '0.92rem', color: 'var(--ink-secondary)' }}>{activeMyth.reality}</p>
             <div className="mono" style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', marginTop: '8px' }}>

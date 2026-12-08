@@ -159,9 +159,11 @@ export function classifyVariantEvidence({ ensemblVar, myvariantData, curatedFall
 
 export function classifyGeneEpistemic({ mygeneHit, ensemblGene, clinvarCounts, curatedFallback }) {
   const symbol = mygeneHit?.symbol || ensemblGene?.display_name || curatedFallback?.symbol || '';
-  const summary = String(mygeneHit?.summary || '');
+  const summary = String(mygeneHit?.summary || curatedFallback?.verifiedSummary?.mechanism || '');
   const keggPathways = mygeneHit?.pathway?.kegg;
-  const hasPathway = Array.isArray(keggPathways) ? keggPathways.length > 0 : Boolean(keggPathways);
+  const hasKegg = Array.isArray(keggPathways) ? keggPathways.length > 0 : Boolean(keggPathways);
+  const hasFallbackPathways = Array.isArray(curatedFallback?.pathways) && curatedFallback.pathways.length > 0;
+  const hasPathway = hasKegg || hasFallbackPathways;
 
   const isOrphanName = /^(C\d+orf\d+|TMEM\d+|FAM\d+|KIAA\d+|LOC\d+)/i.test(symbol);
   const totalClinvar =
@@ -172,19 +174,26 @@ export function classifyGeneEpistemic({ mygeneHit, ensemblGene, clinvarCounts, c
 
   let tier = 'verified';
   let epistemicSummary = '';
+  let epistemicSummaryIntuition = '';
 
   if (curatedFallback?.tier === 'unknown' || (isOrphanName && !summary && !hasPathway && totalClinvar < 15)) {
     tier = 'unknown';
     epistemicSummary =
       'Sequenced and annotated as an open reading frame, yet biological function, metabolic pathways, and disease causality remain largely uncharacterized ("Unknome").';
+    epistemicSummaryIntuition =
+      'We know the exact DNA spelling of this gene and cells actively copy it — yet scientists still do not know what job this protein performs in the human body.';
   } else if (curatedFallback?.tier === 'correlated') {
     tier = 'correlated';
     epistemicSummary =
       'Strong evolutionary and developmental associations exist, though full downstream neural/regulatory circuitry remains actively investigated.';
+    epistemicSummaryIntuition =
+      'Real studies connect this gene to brain and vocal-muscle wiring, though headlines exaggerate it — scientists are still mapping the exact step-by-step circuit.';
   } else if (!summary && !hasPathway) {
     tier = 'debated';
     epistemicSummary =
       'Annotated in human reference assemblies, yet lacking comprehensive NCBI/RefSeq functional characterization or pathway assignment.';
+    epistemicSummaryIntuition =
+      'This gene is mapped on human chromosomes, though fewer experiments confirm its full medical role.';
   } else {
     tier = 'verified';
     const vusCount = clinvarCounts?.vus || 0;
@@ -192,15 +201,20 @@ export function classifyGeneEpistemic({ mygeneHit, ensemblGene, clinvarCounts, c
     if (vusCount > pathCount && vusCount > 50) {
       epistemicSummary =
         `Core molecular mechanism of ${symbol} is verified—yet ClinVar simultaneously records ${vusCount.toLocaleString()} Variants of Uncertain Significance (VUS) outnumbering confirmed pathogenic alleles (${pathCount.toLocaleString()}).`;
+      epistemicSummaryIntuition =
+        `Scientists have proven ${symbol}'s main job inside cells — yet medical tests still find ${vusCount.toLocaleString()} rare spelling differences labeled "Uncertain" (VUS) alongside ${pathCount.toLocaleString()} proven harmful ones.`;
     } else {
       epistemicSummary =
         `Core protein function of ${symbol} is experimentally verified, while uncharacterized rare patient variants and tissue-specific regulators remain open.`;
+      epistemicSummaryIntuition =
+        `How ${symbol} works inside healthy cells is proven — while rare patient spelling changes and tissue controls continue to be studied.`;
     }
   }
 
   return {
     tier,
     epistemicSummary,
+    epistemicSummaryIntuition,
     hasPathway,
     isOrphanName,
   };

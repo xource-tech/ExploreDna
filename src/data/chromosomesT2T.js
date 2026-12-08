@@ -289,7 +289,7 @@ export const CHROMOSOMES_T2T = [
     isAcrocentric: false,
     tiers: { verified: 1.4, correlated: 3.2, debated: 45.4, unknown: 50.0 },
     highlights: ['SRY sex-determining switch', 'AZF spermatogenesis palindromes', 'Yq12 30 Mb DYZ1/DYZ2 repeats (T2T 2023)'],
-    mysteryNote: 'Over HALF of the Y chromosome was a blank gap ("N"s) until Nature 2023 (T2T-Y). Its massive Yq12 heterochromatic tail still has unknown physiological function.',
+    mysteryNote: 'Over HALF of the Y chromosome was a blank gap ("N"s) until 2023. Its massive tightly packed repeating tail (Yq12) still has unknown physiological function.',
   },
 ];
 

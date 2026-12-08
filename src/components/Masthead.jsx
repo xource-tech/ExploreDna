@@ -21,15 +21,15 @@ export default function Masthead({
       <div className="masthead-inner">
         <div className="masthead-top">
           <div className="brand-block">
-            <span className="brand-kicker">ExploreDna · Interactive Genomic Expedition</span>
+            <span className="brand-kicker">ExploreDna · Visual Guide to Human DNA</span>
             <h1 className="brand-title">Human DNA: The Verified Map &amp; The Uncharted Frontier</h1>
             <p className="brand-subtitle">
-              Zoom through living cells down to single nucleotides—combining illustrated molecular maps, interactive 3D models, and live genomic data.
+              Zoom through living cells down to single DNA letters—exploring both what science has proven and what remains an open mystery.
             </p>
           </div>
 
-          <div className="depth-lens-bar" role="group" aria-label="Explanation Depth Lens">
-            <span className="depth-lens-caption">Depth Lens (Synced Across App)</span>
+          <div className="depth-lens-bar" role="group" aria-label="Explanation Reading Level">
+            <span className="depth-lens-caption">Reading Level (Synced Everywhere)</span>
             <div className="segmented-control">
               {DEPTH_LENSES.map((lens) => (
                 <button

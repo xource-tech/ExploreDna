@@ -170,7 +170,13 @@ function applyRegionMutations(sequence, mutations = []) {
   return chars.join('');
 }
 
-export function simulateLocusExpression({ template, mutations = [], switches = {} }) {
+export function simulateLocusExpression({
+  template,
+  mutations = [],
+  switches = {},
+  depthLens = 'mechanism',
+}) {
+  const simple = depthLens === 'intuition';
   const activeSwitches = {
     promoterMethylated: false,
     enhancerActive: true,
@@ -212,21 +218,33 @@ export function simulateLocusExpression({ template, mutations = [], switches = {
 
   // Compute transcription rate from epigenetic/3D chromatin state
   let transcriptionRate = 100;
-  let transcriptionState = 'Active Open Euchromatin';
+  let transcriptionState = simple
+    ? 'Gene Open & Actively Copied'
+    : 'Active Open Euchromatin';
   if (activeSwitches.promoterMethylated) {
     transcriptionRate = 4;
-    transcriptionState = 'Silenced via Promoter CpG Methylation (Heterochromatin)';
+    transcriptionState = simple
+      ? 'Locked Off by Chemical Padlocks (Zero DNA Letters Changed)'
+      : 'Silenced via Promoter CpG Methylation (Heterochromatin)';
   } else if (!activeSwitches.ctcfLoopIntact) {
     transcriptionRate = 18;
-    transcriptionState = 'Weak Basal Leakage (CTCF/Cohesin 3D Loop Disrupted)';
+    transcriptionState = simple
+      ? '3D Folding Loop Broken — Weak Copying'
+      : 'Weak Basal Leakage (CTCF/Cohesin 3D Loop Disrupted)';
   } else if (!effectiveEnhancerActive) {
     transcriptionRate = 12;
     transcriptionState = template.isRegulatoryFocus
-      ? 'Post-Weaning Repressed (Ancestral -13910*C — No OCT-1 Docking)'
+      ? simple
+        ? 'Infant-Only Switch Off — Adult Cells Stop Copying Milk Enzyme'
+        : 'Post-Weaning Repressed (Ancestral -13910*C — No OCT-1 Docking)'
+      : simple
+      ? 'Dimmer Switch Off — Low Copying'
       : 'Low Basal Transcription (Enhancer Deacetylated / Off)';
   } else if (template.isRegulatoryFocus) {
     transcriptionRate = 95;
-    transcriptionState = 'Sustained Adult Transcription (-13910*T Recruits OCT-1)';
+    transcriptionState = simple
+      ? 'Adult Milk Switch ON — Gene Copied Actively Into Adulthood'
+      : 'Sustained Adult Transcription (-13910*T Recruits OCT-1)';
   }
 
   // Spliceosome GT...AG check
@@ -258,7 +276,6 @@ export function simulateLocusExpression({ template, mutations = [], switches = {
     const m = mutPeptide[i] || null;
     const changed = !w || !m || w.aa1 !== m.aa1 || w.codon !== m.codon;
     if (i > 0 && w && m && w.codon !== m.codon && w.aa1 !== m.aa1) {
-      // Check if length changed in exons or splice failed
       if (mutExon1.length !== template.exon1.length || mutExon2.length !== template.exon2.length || !spliceIntact) {
         frameshiftDetected = true;
       }
@@ -283,7 +300,7 @@ export function simulateLocusExpression({ template, mutations = [], switches = {
 
   // Determine molecular consequence & strict 4-Tier Epistemic Verdict
   let effectType = 'wild_type';
-  let effectTitle = 'Reference (Wild-Type) Expression';
+  let effectTitle = simple ? 'Normal Healthy DNA Reading' : 'Reference (Wild-Type) Expression';
   let tier = template.tier === 'unknown' ? 'unknown' : 'verified';
   let certainFacts = [];
   let unconfirmedQuestions = [];
@@ -291,12 +308,19 @@ export function simulateLocusExpression({ template, mutations = [], switches = {
 
   if (activeSwitches.promoterMethylated) {
     effectType = 'epigenetic_silencing';
-    effectTitle = 'Epigenetic Promoter Silencing (Zero DNA Sequence Change)';
+    effectTitle = simple
+      ? 'Gene Locked Off by Chemical Padlocks (Zero Letters Changed)'
+      : 'Epigenetic Promoter Silencing (Zero DNA Sequence Change)';
     tier = 'verified';
-    certainFacts = [
-      'DNA base sequence is 100% unchanged, yet dense promoter methylation blocks transcription factors and compacts chromatin.',
-      `RNA output collapses to ~${transcriptionRate}%.`,
-    ];
+    certainFacts = simple
+      ? [
+          'Every single A/T/C/G letter is 100% unchanged, yet chemical padlocks keep this gene closed.',
+          `Gene copying drops sharply to ~${transcriptionRate}%.`,
+        ]
+      : [
+          'DNA base sequence is 100% unchanged, yet dense promoter methylation blocks transcription factors and compacts chromatin.',
+          `RNA output collapses to ~${transcriptionRate}%.`,
+        ];
     unconfirmedQuestions = [
       'Environmental triggers (diet, age, cell stress) that flip specific methylation marks in individual tissues remain active research.',
     ];
@@ -304,62 +328,101 @@ export function simulateLocusExpression({ template, mutations = [], switches = {
       'Chromatin silencing mechanisms (DNMT methylation + histone deacetylation) are mechanistically verified, even when upstream environmental cues remain complex.';
   } else if (!activeSwitches.ctcfLoopIntact) {
     effectType = 'regulatory_loop_loss';
-    effectTitle = '3D Chromatin Loop Disruption (CTCF Boundary Lost)';
+    effectTitle = simple
+      ? '3D Folding Loop Broken — Dimmer Switch Cannot Reach Gene'
+      : '3D Chromatin Loop Disruption (CTCF Boundary Lost)';
     tier = 'verified';
-    certainFacts = [
-      'Without CTCF/cohesin anchoring, the distal enhancer fails to contact the promoter cleanly, dropping expression to basal levels (~18%).',
-    ];
+    certainFacts = simple
+      ? [
+          'When the 3D DNA loop breaks, the distant dimmer switch floats too far away to boost the gene (~18% output).',
+        ]
+      : [
+          'Without CTCF/cohesin anchoring, the distal enhancer fails to contact the promoter cleanly, dropping expression to basal levels (~18%).',
+        ];
     unconfirmedQuestions = [
-      'Exact threshold of transcription loss needed to trigger symptoms varies by gene dosage sensitivity and modifier loci.',
+      'Exact threshold of copying loss needed to trigger symptoms varies by gene and person.',
     ];
     whyScienceStopsHere =
       '3D TAD loop mechanics are verified via Hi-C and CRISPR boundary deletions; clinical threshold effects in rare non-coding structural variants often require patient cohort data.';
   } else if (!spliceIntact) {
     effectType = 'splice_disruption';
-    effectTitle = `Canonical Splice Junction Broken (${spliceDonorIntact ? '' : '5′ Donor ' + spliceDonor}${!spliceDonorIntact && !spliceAcceptorIntact ? ' & ' : ''}${spliceAcceptorIntact ? '' : '3′ Acceptor ' + spliceAcceptor})`;
+    effectTitle = simple
+      ? `Spacer Cut Flag Broken (${spliceDonorIntact ? '' : 'Start ' + spliceDonor}${!spliceDonorIntact && !spliceAcceptorIntact ? ' & ' : ''}${spliceAcceptorIntact ? '' : 'End ' + spliceAcceptor})`
+      : `Canonical Splice Junction Broken (${spliceDonorIntact ? '' : '5′ Donor ' + spliceDonor}${!spliceDonorIntact && !spliceAcceptorIntact ? ' & ' : ''}${spliceAcceptorIntact ? '' : '3′ Acceptor ' + spliceAcceptor})`;
     tier = 'verified';
-    certainFacts = [
-      `Spliceosome U1/U2AF recognition requires canonical GT...AG intron borders. Mutating this border causes intron retention (+${mutIntron1.length} bp).`,
-      hasPrematureStop
-        ? 'Retained intron introduces an in-frame Stop codon, triggering Nonsense-Mediated mRNA Decay (NMD).'
-        : 'Retained intron inserts extra codons and shifts the downstream reading frame.',
-    ];
-    unconfirmedQuestions = [
-      'Real living cells sometimes activate hidden "cryptic" nearby splice sites instead of retaining the entire intron—requiring RNA-seq from patient tissue to confirm exact isoform ratios.',
-    ];
+    certainFacts = simple
+      ? [
+          `Molecular scissors look for exact "GT" and "AG" spacer tags. Breaking them leaves ${mutIntron1.length} extra spacer letters stuck in the protein draft.`,
+          hasPrematureStop
+            ? 'Those leftover spacer letters contain an early "Stop" word, causing cells to scrap the broken recipe.'
+            : 'The leftover spacer letters insert scrambled protein pieces.',
+        ]
+      : [
+          `Spliceosome U1/U2AF recognition requires canonical GT...AG intron borders. Mutating this border causes intron retention (+${mutIntron1.length} bp).`,
+          hasPrematureStop
+            ? 'Retained intron introduces an in-frame Stop codon, triggering Nonsense-Mediated mRNA Decay (NMD).'
+            : 'Retained intron inserts extra codons and shifts the downstream reading frame.',
+        ];
+    unconfirmedQuestions = simple
+      ? [
+          'Living cells sometimes switch to a nearby backup cut tag instead of keeping the whole spacer — doctors check real RNA samples to be certain.',
+        ]
+      : [
+          'Real living cells sometimes activate hidden "cryptic" nearby splice sites instead of retaining the entire intron—requiring RNA-seq from patient tissue to confirm exact isoform ratios.',
+        ];
     whyScienceStopsHere =
       'Loss of canonical GT–AG splicing is causally proven, though exact ratios of exon skipping vs. intron retention depend on competing splice-enhancer motifs.';
   } else if (hasIntronMutation && spliceIntact && !hasExonMutation) {
     effectType = 'deep_intronic';
-    effectTitle = 'Internal Intron Variant (Splicing Preserved Here)';
+    effectTitle = simple
+      ? 'Change Inside Non-Coding Spacer (Effect Usually Harmless, Hard to Be 100% Sure)'
+      : 'Internal Intron Variant (Splicing Preserved Here)';
     tier = 'debated';
-    certainFacts = [
-      'Both canonical GT donor and AG acceptor borders remain intact, so the spliceosome excises Intron 1 cleanly and the protein sequence is unchanged.',
-    ];
-    unconfirmedQuestions = [
-      'Could this deep-intronic base sit inside a hidden branchpoint, cryptic splice site, or tissue-specific enhancer (like MCM6 Intron 13)? Without RNA assays, science cannot exclude subtle regulatory effects.',
-    ];
+    certainFacts = simple
+      ? [
+          'Both "GT" and "AG" cut tags are intact, so cells still remove the spacer cleanly and build the exact same protein.',
+        ]
+      : [
+          'Both canonical GT donor and AG acceptor borders remain intact, so the spliceosome excises Intron 1 cleanly and the protein sequence is unchanged.',
+        ];
+    unconfirmedQuestions = simple
+      ? [
+          'Could this spot inside the spacer secretly hide a tissue dimmer switch (like adult milk digestion)? Lab RNA checks are needed to rule that out.',
+        ]
+      : [
+          'Could this deep-intronic base sit inside a hidden branchpoint, cryptic splice site, or tissue-specific enhancer (like MCM6 Intron 13)? Without RNA assays, science cannot exclude subtle regulatory effects.',
+        ];
     whyScienceStopsHere =
       'Most deep-intronic variants are neutral, yet a verified minority create cryptic exons or harbor hidden enhancers—making computational prediction alone unconfirmed.';
   } else if (mutations.some((m) => m.type === 'ins' || m.type === 'del') && hasExonMutation) {
     effectType = 'frameshift';
     effectTitle = hasPrematureStop
-      ? 'Frameshift Deletion/Insertion -> Premature Stop Codon'
+      ? simple
+        ? 'Letter Deletion / Addition Scrambles Reading Frame → Early Stop!'
+        : 'Frameshift Deletion/Insertion -> Premature Stop Codon'
+      : simple
+      ? 'Letter Deletion / Addition Shifts Every Downstream Word'
       : 'Reading-Frame Shift Across Coding Exons';
     tier = template.id === 'tmem254' ? 'unknown' : 'verified';
     certainFacts = [
-      'Because ribosomes read RNA strictly in non-overlapping 3-letter codons, inserting or deleting 1–2 bases scrambles every amino acid downstream.',
+      simple
+        ? 'Because cells read DNA strictly in 3-letter words, deleting or inserting 1 letter scrambles every word after it.'
+        : 'Because ribosomes read RNA strictly in non-overlapping 3-letter codons, inserting or deleting 1–2 bases scrambles every amino acid downstream.',
       hasPrematureStop
-        ? `Hit premature Stop codon at position ${mutPeptide.length} (vs. ${wtPeptide.length} aa wild-type), typically triggering mRNA destruction (NMD).`
+        ? simple
+          ? `Hits an early "Stop" sign at block #${mutPeptide.length} (instead of normal ${wtPeptide.length} blocks), so cells discard the broken message.`
+          : `Hit premature Stop codon at position ${mutPeptide.length} (vs. ${wtPeptide.length} aa wild-type), typically triggering mRNA destruction (NMD).`
         : 'Downstream amino acid chain is completely altered.',
     ];
     unconfirmedQuestions =
       template.id === 'tmem254'
         ? [
-            'Even though a frameshift clearly breaks TMEM254, scientists still do not know what clinical trait or organ function changes when TMEM254 is lost!',
+            'Even though this clearly breaks the TMEM254 protein, scientists still do not know what organ or body trait changes when TMEM254 is lost!',
           ]
         : [
-            'Exact clinical severity still depends on whether the second parental chromosome copy compensates (recessive vs. dominant haploinsufficiency).',
+            simple
+              ? 'How mild or severe symptoms are often depends on whether your second copy (inherited from your other parent) backs it up.'
+              : 'Exact clinical severity still depends on whether the second parental chromosome copy compensates (recessive vs. dominant haploinsufficiency).',
           ];
     whyScienceStopsHere =
       template.id === 'tmem254'
@@ -367,31 +430,43 @@ export function simulateLocusExpression({ template, mutations = [], switches = {
         : 'Frameshift and premature termination consequences on mRNA stability are textbook verified mechanisms.';
   } else if (hasPrematureStop) {
     effectType = 'nonsense';
-    effectTitle = 'Nonsense Mutation (Premature Stop Codon)';
+    effectTitle = simple
+      ? 'Early "Stop" Signal Cuts Protein Short'
+      : 'Nonsense Mutation (Premature Stop Codon)';
     tier = template.id === 'tmem254' ? 'unknown' : 'verified';
     certainFacts = [
-      `Creates a Stop codon at amino acid ${mutPeptide.length}, halting the ribosome early.`,
+      `Creates an early Stop signal at block #${mutPeptide.length}, halting protein assembly early.`,
     ];
     unconfirmedQuestions =
       template.id === 'tmem254'
         ? ['Biological consequence of losing this Unknome protein in humans is unmapped.']
-        : ['If located near the final exon, truncated protein may escape NMD and behave differently than complete absence.'];
+        : ['If located near the very end of the gene, a shortened protein may behave differently than a completely missing one.'];
     whyScienceStopsHere = 'Ribosomal termination at UAA/UAG/UGA is 100% deterministic.';
   } else if (hasExonMutation && aaChangedCount === 0) {
     effectType = 'synonymous';
-    effectTitle = 'Synonymous ("Silent") Codon Substitution';
+    effectTitle = simple
+      ? '"Silent" Spelling Swap (Protein Stays 100% Identical)'
+      : 'Synonymous ("Silent") Codon Substitution';
     tier = 'verified';
-    certainFacts = [
-      'Codon spelling changed, but the degenerate genetic code maps the new triplet to the exact same amino acid.',
-      'Primary amino acid chain is 100% identical.',
-    ];
-    unconfirmedQuestions = [
-      'Subtle exceptions exist: a small minority of synonymous changes alter co-translational folding speed or cryptic exonic splice enhancers (ESE), which remains an active research frontier.',
-    ];
+    certainFacts = simple
+      ? [
+          'One DNA letter changed, yet the new 3-letter word translates to the exact same protein building block.',
+          'The finished protein chain stays 100% identical!',
+        ]
+      : [
+          'Codon spelling changed, but the degenerate genetic code maps the new triplet to the exact same amino acid.',
+          'Primary amino acid chain is 100% identical.',
+        ];
+    unconfirmedQuestions = simple
+      ? [
+          'Rare exceptions exist: in a few spots, backup spellings slightly alter how smoothly the protein folds or where spacers are cut — which scientists still study.',
+        ]
+      : [
+          'Subtle exceptions exist: a small minority of synonymous changes alter co-translational folding speed or cryptic exonic splice enhancers (ESE), which remains an active research frontier.',
+        ];
     whyScienceStopsHere =
       'Amino acid identity is guaranteed by the verified codon table; rare non-canonical folding or splice-silencer effects are investigated case-by-case.';
   } else if (hasExonMutation && aaChangedCount > 0) {
-    // Missense substitution
     const firstDiff = codonDiffs.find((d) => !d.sameAminoAcid);
     const isHbbSickle =
       template.id === 'hbb' &&
@@ -402,79 +477,121 @@ export function simulateLocusExpression({ template, mutations = [], switches = {
 
     if (isHbbSickle) {
       effectType = 'missense_verified_pathogenic';
-      effectTitle = 'Sickle-Cell Missense Swap (GAG→GTG · Glu→Val)';
+      effectTitle = simple
+        ? 'Sickle-Cell Swap (GAG → GTG · Water-Friendly → Sticky)'
+        : 'Sickle-Cell Missense Swap (GAG→GTG · Glu→Val)';
       tier = 'verified';
-      certainFacts = [
-        'Verified codon swap: acidic/polar Glutamate (Glu) changes to hydrophobic Valine (Val).',
-        'Verified structural physics: hydrophobic Val creates a sticky surface patch on deoxygenated hemoglobin, polymerizing into sickle fibers.',
-      ];
+      certainFacts = simple
+        ? [
+            'Proven word swap: water-friendly Glutamate (Glu) changes to water-repelling, sticky Valine (Val).',
+            'Proven physics: sticky Valine makes hemoglobin molecules clump into stiff fibers under low oxygen, bending blood cells into sickle shapes.',
+          ]
+        : [
+            'Verified codon swap: acidic/polar Glutamate (Glu) changes to hydrophobic Valine (Val).',
+            'Verified structural physics: hydrophobic Val creates a sticky surface patch on deoxygenated hemoglobin, polymerizing into sickle fibers.',
+          ];
       unconfirmedQuestions = [
-        'Why do two patients with identical homozygous rs334 genotypes experience vastly different pain-crisis frequencies? Modifier genes & HbF regulation are still actively researched.',
+        simple
+          ? 'Mystery remaining: why do two patients with this exact same DNA swap have very different pain severity? Backup blood-gene regulators are still being studied.'
+          : 'Why do two patients with identical homozygous rs334 genotypes experience vastly different pain-crisis frequencies? Modifier genes & HbF regulation are still actively researched.',
       ];
       whyScienceStopsHere =
         'Unlike most missense changes, HBB Glu6Val has 75+ years of atomic crystallography, biochemistry, and clinical proof.';
     } else if (template.id === 'tmem254') {
       effectType = 'unknome_coding';
-      effectTitle = `Unknome Missense (${firstDiff?.wt?.aa3} → ${firstDiff?.mut?.aa3})`;
+      effectTitle = simple
+        ? `Mystery Gene Swap (${firstDiff?.wt?.aa3} → ${firstDiff?.mut?.aa3})`
+        : `Unknome Missense (${firstDiff?.wt?.aa3} → ${firstDiff?.mut?.aa3})`;
       tier = 'unknown';
       certainFacts = [
-        `Genetic code deterministically predicts amino acid ${firstDiff?.position} shifts from ${firstDiff?.wt?.name} (${firstDiff?.wt?.bioClass}) to ${firstDiff?.mut?.name} (${firstDiff?.mut?.bioClass}).`,
+        `The code proves block #${firstDiff?.position} switches from ${firstDiff?.wt?.name} to ${firstDiff?.mut?.name}.`,
       ];
       unconfirmedQuestions = [
-        'We do not know what TMEM254 binds, which cellular pathway it serves, or whether this missense disrupts protein function.',
+        'We still do not know what TMEM254 does in the body, what it binds to, or whether changing this block affects health.',
       ];
       whyScienceStopsHere =
         'Translating DNA -> Amino Acid is solved; mapping Amino Acid -> Organ Health fails when the gene itself sits in the Unknome.';
     } else {
       effectType = 'missense_vus';
-      effectTitle = `Missense Swap (${firstDiff?.wt?.aa3} → ${firstDiff?.mut?.aa3}) — Clinical VUS Boundary`;
+      effectTitle = simple
+        ? `Uncertain Block Swap (${firstDiff?.wt?.aa3} → ${firstDiff?.mut?.aa3}) — Honest "We Don't Know Yet"`
+        : `Missense Swap (${firstDiff?.wt?.aa3} → ${firstDiff?.mut?.aa3}) — Clinical VUS Boundary`;
       tier = 'unknown';
       certainFacts = [
-        `Genetic code deterministically confirms codon ${firstDiff?.position} changes from ${firstDiff?.wt?.name} (${firstDiff?.wt?.bioClass}) to ${firstDiff?.mut?.name} (${firstDiff?.mut?.bioClass}).`,
+        simple
+          ? `The code clearly confirms block #${firstDiff?.position} changes from ${firstDiff?.wt?.name} (${firstDiff?.wt?.bioClass}) to ${firstDiff?.mut?.name} (${firstDiff?.mut?.bioClass}).`
+          : `Genetic code deterministically confirms codon ${firstDiff?.position} changes from ${firstDiff?.wt?.name} (${firstDiff?.wt?.bioClass}) to ${firstDiff?.mut?.name} (${firstDiff?.mut?.bioClass}).`,
       ];
-      unconfirmedQuestions = [
-        'Does this single amino acid substitution destabilize 3D protein folding, break an active binding pocket, or sit harmlessly on the protein surface?',
-        'Without patient pedigree data, population allele frequencies, or functional lab assays, clinical genetics classifies novel missense changes as Variant of Uncertain Significance (VUS).',
-      ];
+      unconfirmedQuestions = simple
+        ? [
+            'Does swapping this one block twist the 3D protein out of shape, break an active pocket, or sit harmlessly on the outside?',
+            'Without real patient records or lab tests, medical genetics honestly labels novel swaps "Uncertain" (VUS) — never guessing.',
+          ]
+        : [
+            'Does this single amino acid substitution destabilize 3D protein folding, break an active binding pocket, or sit harmlessly on the protein surface?',
+            'Without patient pedigree data, population allele frequencies, or functional lab assays, clinical genetics classifies novel missense changes as Variant of Uncertain Significance (VUS).',
+          ];
       whyScienceStopsHere =
         'This illustrates why ~47% of ClinVar variants are VUS: knowing the exact amino acid swap does NOT automatically prove whether a protein stops working in a human cell.';
     }
   } else if (hasEnhancerMutation && template.isRegulatoryFocus) {
     effectType = 'regulatory_shift';
     effectTitle = effectiveEnhancerActive
-      ? 'Non-Coding Enhancer Activated (-13910 C>T · OCT-1 Motif Created)'
+      ? simple
+        ? 'Outside Dimmer Switch Activated — Milk Digestion Stays ON!'
+        : 'Non-Coding Enhancer Activated (-13910 C>T · OCT-1 Motif Created)'
+      : simple
+      ? 'Outside Dimmer Switch Off — Adult Milk Digestion Fades'
       : 'Non-Coding Enhancer Inactive (Ancestral -13910*C)';
     tier = 'verified';
-    certainFacts = [
-      'Zero amino acids inside the LCT protein changed—the lactase enzyme recipe is identical.',
-      effectiveEnhancerActive
-        ? 'The C>T swap inside MCM6 Intron 13 creates an OCT-1 transcription factor pad, sustaining LCT transcription into adulthood (~95%).'
-        : 'Without the T allele, intestinal LCT promoter becomes silenced after weaning (~12%).',
-    ];
+    certainFacts = simple
+      ? [
+          'Zero blocks inside the milk-digesting protein itself changed!',
+          effectiveEnhancerActive
+            ? 'Flipping letter C to T 14,000 letters away leaves the adult milk-enzyme switch ON (~95% output).'
+            : 'Without the T letter nearby, the adult cell turns the milk-enzyme gene down after infancy (~12%).',
+        ]
+      : [
+          'Zero amino acids inside the LCT protein changed—the lactase enzyme recipe is identical.',
+          effectiveEnhancerActive
+            ? 'The C>T swap inside MCM6 Intron 13 creates an OCT-1 transcription factor pad, sustaining LCT transcription into adulthood (~95%).'
+            : 'Without the T allele, intestinal LCT promoter becomes silenced after weaning (~12%).',
+        ];
     unconfirmedQuestions = [
-      'How gut microbiome composition buffers mild lactose malabsorption symptoms in individuals without lactase persistence varies across people.',
+      'How gut bacteria comfort digestion even when the gene is turned down differs from person to person.',
     ];
     whyScienceStopsHere =
       'MCM6/LCT -13910 C>T is one of the best-proven causal non-coding regulatory variants in human biology.';
   } else if (template.id === 'tmem254') {
     effectType = 'unknome_coding';
-    effectTitle = 'Wild-Type Unknome Gene (Active Transcription, Unknown Role)';
+    effectTitle = simple
+      ? 'Active Mystery ("Unknome") Gene — Recipe Clear, Body Job Unknown'
+      : 'Wild-Type Unknome Gene (Active Transcription, Unknown Role)';
     tier = 'unknown';
     certainFacts = [
-      'Promoter transcribes RNA, spliceosome removes Intron 1 cleanly, and ribosome translates the predicted transmembrane amino acid chain.',
+      simple
+        ? 'Cells copy the gene, snip out its spacer cleanly, and translate every protein building block accurately.'
+        : 'Promoter transcribes RNA, spliceosome removes Intron 1 cleanly, and ribosome translates the predicted transmembrane amino acid chain.',
     ];
     unconfirmedQuestions = [
-      'Primary biochemical job, cellular binding partners, and human clinical significance of TMEM254 remain unknown.',
+      'What primary job TMEM254 performs inside human cells, and whether it links to any health traits, remain unknown.',
     ];
     whyScienceStopsHere =
       'Demonstrates the central frontier of modern genomics: reading and translating an open reading frame is easy; discovering what it does in physiology takes years of experiments.';
   } else {
-    certainFacts = [
-      `Transcription active at ${transcriptionRate}% (${transcriptionState}).`,
-      `Spliceosome cleanly excises Intron 1 (${spliceDonor}...${spliceAcceptor}) to yield a ${mutPeptide.length}-codon mature coding segment.`,
-    ];
+    certainFacts = simple
+      ? [
+          `Gene copying is running at ${transcriptionRate}% (${transcriptionState}).`,
+          `Molecular scissors cleanly remove the non-coding spacer, leaving a ${mutPeptide.length}-block protein recipe.`,
+        ]
+      : [
+          `Transcription active at ${transcriptionRate}% (${transcriptionState}).`,
+          `Spliceosome cleanly excises Intron 1 (${spliceDonor}...${spliceAcceptor}) to yield a ${mutPeptide.length}-codon mature coding segment.`,
+        ];
     unconfirmedQuestions = [
-      'Cell-type chromatin state and long-range enhancers determine where and when this gene activates across 200+ human tissues.',
+      simple
+        ? 'Which human organs keep this gene open versus locked away changes dramatically across 200+ cell types.'
+        : 'Cell-type chromatin state and long-range enhancers determine where and when this gene activates across 200+ human tissues.',
     ];
     whyScienceStopsHere =
       'Core transcription, splicing, and codon translation rules are verified; context-dependent regulation varies across cell states.';

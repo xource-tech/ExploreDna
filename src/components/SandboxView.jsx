@@ -63,7 +63,7 @@ export default function SandboxView({
       ? customTemplate
       : SANDBOX_TEMPLATES[templateId] || SANDBOX_TEMPLATES.hbb;
 
-  const sim = simulateLocusExpression({ template, mutations, switches });
+  const sim = simulateLocusExpression({ template, mutations, switches, depthLens });
 
   function selectTemplate(id) {
     const nextTpl = id === 'custom' && customTemplate ? customTemplate : SANDBOX_TEMPLATES[id];
@@ -85,7 +85,6 @@ export default function SandboxView({
   function applyBaseEdit(type, base) {
     if (!selectedBaseTarget) return;
     const { region, index } = selectedBaseTarget;
-    // Replace any existing edit at exact same region+index for intuitive single-step UX
     const filtered = mutations.filter((m) => !(m.region === region && m.index === index));
     const nextMutations = [...filtered, { region, index, type, base }];
     setMutations(nextMutations);
@@ -129,6 +128,7 @@ export default function SandboxView({
   }
 
   const activeExperiment = GUIDED_EXPERIMENTS.find((e) => e.id === activeExpId);
+  const simple = depthLens === 'intuition';
 
   return (
     <section aria-labelledby="sandbox-section-heading">
@@ -138,42 +138,74 @@ export default function SandboxView({
             Pillar 02 · 3D Mutation &amp; Regulation Lab
           </h2>
           <p className="section-lead">
-            Edit real DNA letters or toggle 3D chromatin switches below to watch transcription, splicing, and codon translation respond live—and see the exact boundary where sequence prediction stops and clinical uncertainty begins.
+            {simple
+              ? 'Edit real DNA letters or flip the switches below to watch how one tiny change affects a protein—and see where doctors can predict the outcome versus where science honestly says "we still aren’t sure."'
+              : 'Edit real DNA letters or toggle 3D chromatin switches below to watch transcription, splicing, and codon translation respond live—and see the exact boundary where sequence prediction stops and clinical uncertainty begins.'}
           </p>
         </div>
         <button id="sandbox-reset-btn" type="button" className="btn-secondary" onClick={resetAll}>
-          Reset to Wild Type
+          Reset to Normal DNA
         </button>
       </div>
 
       {/* 4-Stage Visual Central Dogma Pipeline Bar */}
-      <div className="dogma-pipeline-bar" role="status" aria-label="Central Dogma Visual Pipeline">
+      <div className="dogma-pipeline-bar" role="status" aria-label="DNA to Protein Visual Pipeline">
         <div className={`dogma-stage ${sim.transcriptionRate > 25 ? 'is-ok' : 'is-warn'}`}>
-          <span className="mono dogma-step-kicker">1. DNA &amp; Chromatin</span>
-          <strong>{sim.transcriptionRate}% RNA Transcription</strong>
+          <span className="mono dogma-step-kicker">
+            {simple ? '1. Is the Gene Switched On?' : '1. DNA & Chromatin'}
+          </span>
+          <strong>
+            {simple
+              ? `${sim.transcriptionRate}% Active Copying`
+              : `${sim.transcriptionRate}% RNA Transcription`}
+          </strong>
         </div>
         <span className="dogma-arrow" aria-hidden="true">➔</span>
         <div className={`dogma-stage ${sim.spliceIntact ? 'is-ok' : 'is-warn'}`}>
-          <span className="mono dogma-step-kicker">2. Spliceosome (GT…AG)</span>
-          <strong>{sim.spliceIntact ? 'Intron Cleanly Excised' : 'Splice Border Disrupted'}</strong>
+          <span className="mono dogma-step-kicker">
+            {simple ? '2. Spacer Cut Out Cleanly?' : '2. Spliceosome (GT…AG)'}
+          </span>
+          <strong>
+            {sim.spliceIntact
+              ? simple
+                ? 'Spacer Snipped Cleanly'
+                : 'Intron Cleanly Excised'
+              : simple
+              ? 'Cut Flag Broken (Spacer Left In!)'
+              : 'Splice Border Disrupted'}
+          </strong>
         </div>
         <span className="dogma-arrow" aria-hidden="true">➔</span>
         <div className={`dogma-stage ${sim.hasPrematureStop ? 'is-warn' : 'is-ok'}`}>
-          <span className="mono dogma-step-kicker">3. Ribosome Codons</span>
+          <span className="mono dogma-step-kicker">
+            {simple ? '3. Protein Building Blocks' : '3. Ribosome Codons'}
+          </span>
           <strong>
             {sim.hasPrematureStop
-              ? `Premature Stop (${sim.mutPeptide.length} aa)`
+              ? simple
+                ? `Cut Short Early (${sim.mutPeptide.length} blocks)`
+                : `Premature Stop (${sim.mutPeptide.length} aa)`
+              : simple
+              ? `${sim.mutPeptide.length} blocks (${sim.aaChangedCount} changed)`
               : `${sim.mutPeptide.length} aa (${sim.aaChangedCount} diff)`}
           </strong>
         </div>
         <span className="dogma-arrow" aria-hidden="true">➔</span>
         <div className={`dogma-stage ${sim.tier === 'verified' ? 'is-ok' : 'is-unknown'}`}>
-          <span className="mono dogma-step-kicker">4. Epistemic Certainty</span>
+          <span className="mono dogma-step-kicker">
+            {simple ? '4. Can Science Predict It?' : '4. Epistemic Certainty'}
+          </span>
           <strong>
             {sim.tier === 'verified'
-              ? 'Tier 1 · Mechanistically Verified'
+              ? simple
+                ? 'Proven How It Works'
+                : 'Tier 1 · Mechanistically Verified'
               : sim.tier === 'debated'
-              ? 'Tier 3 · Unconfirmed Intron'
+              ? simple
+                ? 'Inside Spacer (Effect Unclear)'
+                : 'Tier 3 · Unconfirmed Intron'
+              : simple
+              ? 'Uncertain Result (VUS / Mystery)'
               : 'Tier 4 · Unknown / VUS Cliff'}
           </strong>
         </div>
@@ -181,7 +213,11 @@ export default function SandboxView({
 
       {/* 6 Guided Experiments */}
       <div style={{ marginBottom: '18px' }}>
-        <div className="editorial-kicker">One-Click Guided Experiments (Verified Truth vs. VUS Uncertainty)</div>
+        <div className="editorial-kicker">
+          {simple
+            ? 'One-Click Guided Experiments (Clear Proof vs. Uncertain Results)'
+            : 'One-Click Guided Experiments (Verified Truth vs. VUS Uncertainty)'}
+        </div>
         <div className="experiments-grid">
           {GUIDED_EXPERIMENTS.map((exp) => (
             <button
@@ -195,10 +231,14 @@ export default function SandboxView({
                 <strong style={{ fontSize: '0.86rem' }}>{exp.label}</strong>
               </div>
               <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
-                {exp.badge}
+                {simple
+                  ? exp.tier === 'verified'
+                    ? 'Proven Mechanism'
+                    : 'Uncertain Result (VUS)'
+                  : exp.badge}
               </span>
               <span style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
-                {exp.takeaway}
+                {simple && exp.newcomerTakeaway ? exp.newcomerTakeaway : exp.takeaway}
               </span>
             </button>
           ))}
@@ -207,7 +247,9 @@ export default function SandboxView({
 
       {/* Locus Template Selector */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '16px' }}>
-        <span className="editorial-kicker" style={{ marginBottom: 0 }}>Locus Model:</span>
+        <span className="editorial-kicker" style={{ marginBottom: 0 }}>
+          {simple ? 'Pick a Real Human Gene:' : 'Locus Model:'}
+        </span>
         {Object.values(SANDBOX_TEMPLATES).map((tpl) => (
           <button
             key={tpl.id}
@@ -236,17 +278,20 @@ export default function SandboxView({
         <div className="sheet-panel">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '8px', marginBottom: '12px' }}>
             <div>
-              <h3>{template.title}</h3>
+              <h3>{simple && template.newcomerTitle ? template.newcomerTitle : template.title}</h3>
               <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', marginTop: '3px' }}>
-                Click any letter below to substitute (A/T/C/G), insert (+1 bp), or delete (-1 bp).
+                Click any DNA letter below to swap (A/T/C/G), add (+1 letter), or delete (-1 letter).
               </p>
             </div>
-            <TierBadge tier={sim.tier} />
+            <TierBadge tier={sim.tier} depthLens={depthLens} />
           </div>
 
           {activeExperiment && (
             <div className="recessed-well" style={{ marginBottom: '14px', fontSize: '0.86rem' }}>
-              <strong>Active Experiment ({activeExperiment.label}):</strong> {activeExperiment.takeaway}
+              <strong>Active Experiment ({activeExperiment.label}):</strong>{' '}
+              {simple && activeExperiment.newcomerTakeaway
+                ? activeExperiment.newcomerTakeaway
+                : activeExperiment.takeaway}
             </div>
           )}
 
@@ -254,7 +299,9 @@ export default function SandboxView({
           {sim.mutEnhancer && (
             <div style={{ marginBottom: '14px' }}>
               <div className="editorial-kicker">
-                Non-Coding Distal Enhancer (MCM6 Intron 13 · Pos 12 = -13910 C/T)
+                {simple
+                  ? 'Distant Dimmer Switch Outside the Gene (Pos #12 = C/T Adult Milk Switch)'
+                  : 'Non-Coding Distal Enhancer (MCM6 Intron 13 · Pos 12 = -13910 C/T)'}
               </div>
               <div className="sequence-region-row">
                 {renderRegionBases('enhancer', sim.mutEnhancer, false)}
@@ -263,7 +310,11 @@ export default function SandboxView({
           )}
 
           <div style={{ marginBottom: '12px' }}>
-            <div className="editorial-kicker">Exon 1 Coding Sequence ({sim.mutExon1.length} bp)</div>
+            <div className="editorial-kicker">
+              {simple
+                ? `Recipe Part 1 — Kept in Final Protein Message (${sim.mutExon1.length} letters)`
+                : `Exon 1 Coding Sequence (${sim.mutExon1.length} bp)`}
+            </div>
             <div className="sequence-region-row">
               {renderRegionBases('exon1', sim.mutExon1, false)}
             </div>
@@ -271,7 +322,15 @@ export default function SandboxView({
 
           <div style={{ marginBottom: '12px' }}>
             <div className="editorial-kicker">
-              Intron 1 ({sim.mutIntron1.length} bp · Canonical 5′ <span className="mono">GT</span> … 3′ <span className="mono">AG</span> Splice Borders Highlighted)
+              {simple ? (
+                <>
+                  Non-Coding Spacer — Cut Out at <span className="mono">GT … AG</span> Borders ({sim.mutIntron1.length} letters)
+                </>
+              ) : (
+                <>
+                  Intron 1 ({sim.mutIntron1.length} bp · Canonical 5′ <span className="mono">GT</span> … 3′ <span className="mono">AG</span> Splice Borders Highlighted)
+                </>
+              )}
             </div>
             <div className="sequence-region-row">
               {renderRegionBases('intron1', sim.mutIntron1, true)}
@@ -279,7 +338,11 @@ export default function SandboxView({
           </div>
 
           <div style={{ marginBottom: '14px' }}>
-            <div className="editorial-kicker">Exon 2 Coding Sequence ({sim.mutExon2.length} bp)</div>
+            <div className="editorial-kicker">
+              {simple
+                ? `Recipe Part 2 — Kept in Final Protein Message (${sim.mutExon2.length} letters)`
+                : `Exon 2 Coding Sequence (${sim.mutExon2.length} bp)`}
+            </div>
             <div className="sequence-region-row">
               {renderRegionBases('exon2', sim.mutExon2, false)}
             </div>
@@ -327,13 +390,19 @@ export default function SandboxView({
 
           {/* Live Epigenetic & 3D Chromatin Switches */}
           <div style={{ marginTop: '18px', borderTop: '1px solid var(--rule-hairline)', paddingTop: '14px' }}>
-            <div className="editorial-kicker">Epigenetic &amp; 3D Chromatin Context (Zero DNA Letter Change)</div>
+            <div className="editorial-kicker">
+              {simple
+                ? 'On/Off Switches & 3D Folding (Without Changing Any DNA Letters)'
+                : 'Epigenetic & 3D Chromatin Context (Zero DNA Letter Change)'}
+            </div>
             <div className="toggle-list">
               <div className="toggle-row">
                 <div>
-                  <strong>Promoter Methylation Lock</strong>
+                  <strong>{simple ? 'Chemical "Off" Padlock' : 'Promoter Methylation Lock'}</strong>
                   <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
-                    Adds CpG methyl groups that compact chromatin and silence transcription.
+                    {simple
+                      ? 'Snaps chemical padlocks directly onto this gene so the cell leaves it unread.'
+                      : 'Adds CpG methyl groups that compact chromatin and silence transcription.'}
                   </div>
                 </div>
                 <button
@@ -350,9 +419,9 @@ export default function SandboxView({
 
               <div className="toggle-row">
                 <div>
-                  <strong>Distal Enhancer Activity (H3K27ac / OCT-1)</strong>
+                  <strong>{simple ? 'Distant Dimmer Switch (Enhancer)' : 'Distal Enhancer Activity (H3K27ac / OCT-1)'}</strong>
                   <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
-                    {template.enhancerNote}
+                    {simple && template.newcomerEnhancerNote ? template.newcomerEnhancerNote : template.enhancerNote}
                   </div>
                 </div>
                 <button
@@ -369,9 +438,11 @@ export default function SandboxView({
 
               <div className="toggle-row">
                 <div>
-                  <strong>CTCF / Cohesin 3D Loop Intact</strong>
+                  <strong>{simple ? '3D Folding Loop Intact' : 'CTCF / Cohesin 3D Loop Intact'}</strong>
                   <div style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
-                    Maintains physical contact between distal enhancer and promoter.
+                    {simple
+                      ? 'Keeps the distant dimmer switch physically touching this gene in 3D space.'
+                      : 'Maintains physical contact between distal enhancer and promoter.'}
                   </div>
                 </div>
                 <button
@@ -393,10 +464,11 @@ export default function SandboxView({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <Dna3DCanvas
             scene="helix3d"
-            scaleBadge={`0.34 nm · ${template.geneSymbol} 3D Helix & Protein`}
-            hintText="Drag to orbit · Click any 3D Exon 1 base rung to edit"
+            scaleBadge={simple ? `${template.geneSymbol} · 3D DNA Spiral & Protein Chain` : `0.34 nm · ${template.geneSymbol} 3D Helix & Protein`}
+            hintText="Drag to orbit · Click any 3D glowing base rung in Part 1 to edit"
             xrayMode={xrayMode}
             onToggleXray={() => setXrayMode((v) => !v)}
+            depthLens={depthLens}
             sceneProps={{
               sequence: sim.mutExon1,
               rnaPeptide: sim.mutPeptide,
@@ -418,17 +490,19 @@ export default function SandboxView({
                 });
               }
             }}
-            height={320}
+            height={348}
           />
 
           <div className="sheet-panel">
-            <div className="editorial-kicker">Step 1 · Transcription &amp; Splicing Output</div>
+            <div className="editorial-kicker">
+              {simple ? 'Step 1 · Gene Copying & Spacer Cleanup' : 'Step 1 · Transcription & Splicing Output'}
+            </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '6px' }}>
-              <strong>{sim.transcriptionRate}% RNA Output</strong>
+              <strong>{sim.transcriptionRate}% {simple ? 'Active Copying' : 'RNA Output'}</strong>
               <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)' }}>
                 {sim.spliceIntact
-                  ? `Splice intact (${sim.spliceDonor}…${sim.spliceAcceptor})`
-                  : `SPLICE BROKEN (${sim.spliceDonor}…${sim.spliceAcceptor})`}
+                  ? `Cut flags intact (${sim.spliceDonor}…${sim.spliceAcceptor})`
+                  : `CUT FLAG BROKEN (${sim.spliceDonor}…${sim.spliceAcceptor})`}
               </span>
             </div>
             <div className="meter-bar-wrap" style={{ marginBottom: '8px' }}>
@@ -437,13 +511,17 @@ export default function SandboxView({
             <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
               {sim.transcriptionState}.{' '}
               {sim.spliceIntact
-                ? 'Spliceosome cleanly removes Intron 1 before ribosome translation.'
-                : 'Spliceosome fails to recognize intron boundary — Intron 1 sequence leaks into mature mRNA!'}
+                ? 'Molecular scissors cleanly cut out the non-coding spacer before building the protein.'
+                : 'Scissors missed the broken border — spacer text leaked into the protein recipe!'}
             </p>
 
             <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px solid var(--rule-hairline)' }}>
-              <div className="editorial-kicker">Step 2 · Translated Protein Chain (Wild Type vs. Edited)</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>Wild-Type Reference ({sim.wtPeptide.length} codons):</div>
+              <div className="editorial-kicker">
+                {simple ? 'Step 2 · Protein Building Blocks (Normal vs. Your Edit)' : 'Step 2 · Translated Protein Chain (Wild Type vs. Edited)'}
+              </div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                Normal Reference ({sim.wtPeptide.length} {simple ? 'building blocks' : 'codons'}):
+              </div>
               <div className="codon-strip">
                 {sim.wtPeptide.map((c, idx) => (
                   <div key={`wt-${idx}`} className="codon-chip">
@@ -454,7 +532,7 @@ export default function SandboxView({
               </div>
 
               <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginTop: '12px' }}>
-                Simulated Outcome ({sim.mutPeptide.length} codons · {sim.aaChangedCount} amino acid diff):
+                Your Edited Result ({sim.mutPeptide.length} {simple ? 'building blocks' : 'codons'} · {sim.aaChangedCount} changed):
               </div>
               <div className="codon-strip">
                 {sim.mutPeptide.map((c, idx) => {
@@ -473,7 +551,7 @@ export default function SandboxView({
               </div>
               {template.codonOffsetNote && (
                 <p style={{ fontSize: '0.76rem', color: 'var(--ink-muted)', marginTop: '10px' }}>
-                  Note: {template.codonOffsetNote}
+                  Note: {simple && template.newcomerOffsetNote ? template.newcomerOffsetNote : template.codonOffsetNote}
                 </p>
               )}
             </div>
@@ -482,8 +560,10 @@ export default function SandboxView({
           {/* 4-Tier Epistemic Verdict Card */}
           <div className="sheet-panel" aria-live="polite">
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-              <span className="editorial-kicker" style={{ marginBottom: 0 }}>Epistemic Predictability Verdict</span>
-              <TierBadge tier={sim.tier} />
+              <span className="editorial-kicker" style={{ marginBottom: 0 }}>
+                {simple ? 'What Can Science Confirm?' : 'Epistemic Predictability Verdict'}
+              </span>
+              <TierBadge tier={sim.tier} depthLens={depthLens} />
             </div>
             <h3 style={{ fontSize: '1.08rem', marginBottom: '10px' }}>{sim.effectTitle}</h3>
 
@@ -497,7 +577,7 @@ export default function SandboxView({
             </div>
 
             <div className="recessed-well" style={{ marginBottom: '10px' }}>
-              <div className="editorial-kicker">What Remains Unconfirmed / Unknown &amp; Why</div>
+              <div className="editorial-kicker">What Remains Uncertain / Unknown &amp; Why</div>
               <ul className="fact-list">
                 {sim.unconfirmedQuestions.map((q, i) => (
                   <li key={i}>{q}</li>
@@ -505,7 +585,7 @@ export default function SandboxView({
               </ul>
             </div>
 
-            {depthLens !== 'intuition' && (
+            {!simple && (
               <p style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
                 <strong>Epistemic Boundary:</strong> {sim.whyScienceStopsHere}
               </p>

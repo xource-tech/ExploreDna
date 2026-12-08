@@ -7,9 +7,17 @@ import {
 } from '../data/epistemicTiers.js';
 import TierBadge from './TierBadge.jsx';
 
+const NEWCOMER_SHORT = {
+  verified: '1. Proven',
+  correlated: '2. Linked Only',
+  debated: '3. Debated',
+  unknown: '4. Mystery',
+};
+
 export default function EpistemicOverviewRibbon({ depthLens, onNavigateExample }) {
   const [selectedMapId, setSelectedMapId] = useState('genome-bp');
   const [selectedTier, setSelectedTier] = useState('unknown');
+  const isNewcomer = depthLens === 'intuition';
 
   const activeMap = selectedMapId === 'clinvar-variants' ? CLINVAR_PROPORTION_MAP : GENOME_PROPORTION_MAP;
   const activeSegment =
@@ -28,7 +36,9 @@ export default function EpistemicOverviewRibbon({ depthLens, onNavigateExample }
         <div className="ribbon-header">
           <div>
             <h2 className="ribbon-heading">
-              How Much of Human DNA Is Actually Verified vs. Unknown Today?
+              {isNewcomer
+                ? 'Big Picture: How Much DNA Science Has Solved vs. Not Solved Yet'
+                : 'How Much of Human DNA Is Actually Verified vs. Unknown Today?'}
             </h2>
           </div>
           <div className="tier-legend-strip" role="group" aria-label="4-Tier Epistemic Legend">
@@ -44,7 +54,7 @@ export default function EpistemicOverviewRibbon({ depthLens, onNavigateExample }
                 >
                   <span className={`tier-swatch tier-swatch--${t.id}`} aria-hidden="true" />
                   <span>
-                    Tier {t.tierNumber}: {t.shortName}
+                    {isNewcomer ? NEWCOMER_SHORT[t.id] : `Tier ${t.tierNumber}: ${t.shortName}`}
                   </span>
                 </button>
               );
@@ -56,8 +66,14 @@ export default function EpistemicOverviewRibbon({ depthLens, onNavigateExample }
           {/* Map 1: Whole Human Genome Base Pairs */}
           <div className="proportion-card">
             <div>
-              <div className="proportion-title">{GENOME_PROPORTION_MAP.title}</div>
-              <div className="proportion-sub">{GENOME_PROPORTION_MAP.subtitle}</div>
+              <div className="proportion-title">
+                {isNewcomer ? 'Your Entire 3-Billion-Letter DNA Book' : GENOME_PROPORTION_MAP.title}
+              </div>
+              <div className="proportion-sub">
+                {isNewcomer
+                  ? 'Most DNA does not build proteins directly — lots of it is still being decoded.'
+                  : GENOME_PROPORTION_MAP.subtitle}
+              </div>
             </div>
             <div className="proportion-bar" role="group" aria-label="Genome base pair epistemic proportions">
               {GENOME_PROPORTION_MAP.segments.map((seg) => (
@@ -79,7 +95,8 @@ export default function EpistemicOverviewRibbon({ depthLens, onNavigateExample }
             <div className="proportion-labels-row">
               {GENOME_PROPORTION_MAP.segments.map((seg) => (
                 <span key={seg.tier}>
-                  <strong className="mono">{seg.percent}%</strong> {EPISTEMIC_TIERS[seg.tier].shortName} ({seg.approxMb})
+                  <strong className="mono">{seg.percent}%</strong>{' '}
+                  {isNewcomer ? NEWCOMER_SHORT[seg.tier] : EPISTEMIC_TIERS[seg.tier].shortName} ({seg.approxMb})
                 </span>
               ))}
             </div>
@@ -88,8 +105,14 @@ export default function EpistemicOverviewRibbon({ depthLens, onNavigateExample }
           {/* Map 2: Human Clinical Variants in ClinVar */}
           <div className="proportion-card">
             <div>
-              <div className="proportion-title">{CLINVAR_PROPORTION_MAP.title}</div>
-              <div className="proportion-sub">{CLINVAR_PROPORTION_MAP.subtitle}</div>
+              <div className="proportion-title">
+                {isNewcomer ? 'Tested Spelling Differences in Hospitals (ClinVar)' : CLINVAR_PROPORTION_MAP.title}
+              </div>
+              <div className="proportion-sub">
+                {isNewcomer
+                  ? 'Nearly half of single-letter changes found in patients are still medical mysteries.'
+                  : CLINVAR_PROPORTION_MAP.subtitle}
+              </div>
             </div>
             <div className="proportion-bar" role="group" aria-label="ClinVar clinical variant proportions">
               {CLINVAR_PROPORTION_MAP.segments.map((seg) => (
@@ -122,7 +145,7 @@ export default function EpistemicOverviewRibbon({ depthLens, onNavigateExample }
         <div className="proportion-detail-drawer" role="region" aria-live="polite">
           <div className="drawer-copy">
             <div className="drawer-title-row">
-              <TierBadge tier={tierMeta.id} />
+              <TierBadge tier={tierMeta.id} depthLens={depthLens} />
               <strong>{activeSegment.title}</strong>
             </div>
             <p style={{ fontSize: '0.92rem', color: 'var(--ink-secondary)' }}>

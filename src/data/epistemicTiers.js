@@ -243,7 +243,7 @@ export const MYTH_VS_REALITY = [
   {
     id: 'myth-cells',
     myth: '"Eye cells, brain cells, and heart cells must carry different DNA."',
-    reality: 'Nearly every cell in your body carries the exact same 6.1-billion-letter diploid book. Cells differ because epigenetics opens different chapters (euchromatin) and locks away others (heterochromatin).',
+    reality: 'Nearly every cell in your body carries the exact same 6.1-billion-letter DNA book. Cells differ because chemical bookmarks leave needed chapters open and lock unused ones away.',
     tier: 'verified',
     citation: 'Roadmap Epigenomics Consortium (Nature 2015, PMID:25693563)',
   },

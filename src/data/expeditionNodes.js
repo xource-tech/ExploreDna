@@ -1,5 +1,5 @@
 // 6-Node Branching Visual Expedition Graph for ExploreDna
-// Each node pairs a bespoke dark-field illustration (/illustrations/*.png),
+// Each node pairs a fast .webp dark-field illustration (+ .png fallback),
 // an interactive 3D scene, 4 calibrated clickable hotspots, 4 progressive visual steps,
 // and explicit choose-your-path zoom portals.
 
@@ -20,11 +20,13 @@ export const EXPEDITION_NODES = {
     shortTitle: 'Living Human Cell',
     title: 'Inside One Living Human Cell',
     scaleBadge: '10 µm · Nuclear Cross-Section',
-    illustration: '/illustrations/cell-nucleus.png',
+    newcomerScale: 'Microscopic View · Inside One Human Cell',
+    illustration: '/illustrations/cell-nucleus.webp',
+    fallbackIllustration: '/illustrations/cell-nucleus.png',
     scene3d: 'nucleus',
     lead: {
       intuition:
-        'Almost every cell in your body holds the exact same 6.1-billion-letter DNA book. Explore the cell nucleus below to see how one identical book builds 200+ completely different tissues—while still hiding thousands of unnamed mystery genes.',
+        'Almost every cell in your body holds the exact same 6.1-billion-letter DNA book. Explore the cell center below to see how one identical book builds 200+ completely different body parts—while still hiding thousands of unnamed mystery genes.',
       mechanism:
         'Open euchromatin filaments localize to active RNA Pol II hubs near the nuclear interior, lineage-inappropriate genes condense into lamina-associated heterochromatin, and ~2,500+ Unknome ORFs remain transcriptionally active yet functionally uncharacterized.',
       evidence:
@@ -33,14 +35,15 @@ export const EXPEDITION_NODES = {
     hotspots: [
       {
         id: 'hs-euchromatin',
-        x: 52,
-        y: 53,
-        zoomScale: 1.55,
+        x: 50,
+        y: 48,
+        zoomScale: 1.26,
         tier: 'verified',
         title: 'Open Euchromatin Filaments',
+        newcomerTitle: 'Open "Active" DNA Chapters',
         detail: {
           intuition:
-            'Brightly unpacked DNA threads in the nuclear center. Only the chapters needed by THIS cell (like Rhodopsin in an eye cell) unwind here so enzymes can copy them.',
+            'Brightly unpacked DNA threads in the middle. Only the chapters needed by THIS cell (like light sensors in an eye cell) unwind here so cellular copiers can read them.',
           mechanism:
             'Histone H3K27ac and H3K4me3 acetylation neutralize positive lysine tails, loosening nucleosome compaction so Mediator and RNA Pol II initiate transcription.',
           evidence:
@@ -49,14 +52,15 @@ export const EXPEDITION_NODES = {
       },
       {
         id: 'hs-territories',
-        x: 35,
-        y: 48,
-        zoomScale: 1.55,
+        x: 28,
+        y: 36,
+        zoomScale: 1.26,
         tier: 'correlated',
         title: 'Chromosome Territories',
+        newcomerTitle: 'Organized Chromosome Neighborhoods',
         detail: {
           intuition:
-            'Each of your 46 chromosomes occupies its own neighborhood inside the nucleus rather than tangling randomly like cooked spaghetti.',
+            'Each of your 46 chromosomes sits neatly in its own neighborhood inside the cell rather than tangling randomly like cooked spaghetti.',
           mechanism:
             'Hi-C chromosome conformation capture proves individual chromosomes segregate into discrete 3D territories separated by interchromatin channels.',
           evidence:
@@ -65,14 +69,15 @@ export const EXPEDITION_NODES = {
       },
       {
         id: 'hs-coiled-rim',
-        x: 63,
+        x: 68,
         y: 24,
-        zoomScale: 1.6,
+        zoomScale: 1.28,
         tier: 'verified',
         title: 'Coiled Chromatin & Rim Locks',
+        newcomerTitle: 'Tightly Coiled & Locked Chapters',
         detail: {
           intuition:
-            'Chapters this cell does NOT use (like heart-muscle myosin inside your eye) stay tightly wound around spool proteins and pinned to the outer wall.',
+            'Chapters this cell does NOT use (like heart-muscle recipes inside your eye) stay tightly wound around tiny protein spools and pinned against the outer wall.',
           mechanism:
             'H3K9me3 and CpG DNA methylation compact inactive genes into Lamin-Associated Domains (LADs) along the nuclear periphery.',
           evidence:
@@ -81,14 +86,15 @@ export const EXPEDITION_NODES = {
       },
       {
         id: 'hs-unknome-bodies',
-        x: 76,
-        y: 62,
-        zoomScale: 1.65,
+        x: 78,
+        y: 58,
+        zoomScale: 1.28,
         tier: 'unknown',
         title: 'Pulsing "Unknome" Genes',
+        newcomerTitle: '~2,500 Active Mystery Genes ("The Unknome")',
         detail: {
           intuition:
-            'Notice these glowing terracotta clusters: over 2,500 human protein-coding genes are actively read inside living cells, yet science still does not know their job.',
+            'Notice these glowing coral clusters: over 2,500 human genes are actively copied inside living cells, yet science still does not know what job they do.',
           mechanism:
             'Conserved open reading frames (e.g., C11orf96, TMEM254) exhibit promoter H3K4me3 and spliced GTEx transcripts but lack confirmed substrates or pathways.',
           evidence:
@@ -105,7 +111,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         copy: {
           intuition:
-            'Your eye cell, heart cell, and neuron carry the exact same 6.1 billion DNA letters. Cells look different not because they own different DNA, but because they read different pages.',
+            'Your eye cell, heart cell, and brain cell carry the exact same 6.1 billion DNA letters. Cells look different not because they own different DNA, but because they read different pages.',
           mechanism:
             'Diploid somatic nuclei carry two 3.055 Gb sets of 23 chromosomes; identical primary DNA sequence is preserved across tissues aside from rare somatic mosaicism and V(D)J immune recombination.',
           evidence:
@@ -114,13 +120,13 @@ export const EXPEDITION_NODES = {
       },
       {
         stepNumber: 2,
-        title: 'Selective Chapter Opening (Epigenetic Bookmarks)',
+        title: 'Opening Needed Chapters & Padlocking the Rest',
         diagramId: 'epigenetic-switch',
         hotspotId: 'hs-euchromatin',
         tier: 'verified',
         copy: {
           intuition:
-            'Glowing emerald threads in the middle are open chapters actively building proteins for this specific tissue, while amber clusters on the edge stay locked shut.',
+            'Glowing green threads in the middle are open chapters actively building parts for this specific cell, while amber clusters on the edge wear chemical "off" padlocks.',
           mechanism:
             'Lineage transcription factors recruit histone acetyltransferases (p300/CBP) to open target enhancers while Polycomb/DNMTs silence unused loci.',
           evidence:
@@ -129,13 +135,13 @@ export const EXPEDITION_NODES = {
       },
       {
         stepNumber: 3,
-        title: 'Coiling 2 Meters Into 10 Micrometers',
+        title: 'Packing 6.5 Feet of DNA Inside One Microscopic Cell',
         diagramId: 'scale-coil',
         hotspotId: 'hs-coiled-rim',
         tier: 'verified',
         copy: {
           intuition:
-            'Stretched end-to-end, the DNA inside a SINGLE microscopic cell is 2 meters (6.5 feet) tall! Coiling it around spool proteins lets it fit inside a nucleus 10× smaller than a dust speck.',
+            'Stretched end-to-end, the DNA inside a SINGLE microscopic cell is 2 meters (6.5 feet) tall! Wrapping it neatly around protein spools lets it fit inside a space 10× smaller than a speck of dust.',
           mechanism:
             'Hierarchical folding progresses from 2 nm B-DNA → 11 nm nucleosome beads → 30 nm+ looped TADs → 5 µm mitotic/interphase chromosome territories.',
           evidence:
@@ -150,7 +156,7 @@ export const EXPEDITION_NODES = {
         tier: 'unknown',
         copy: {
           intuition:
-            'Right next to our best-known genes sit ~2,500 human protein recipes named only by their chromosome street address (like C11orf96). Ready to zoom in? Pick a path below!',
+            'Right next to well-known genes sit ~2,500 active human genes named only by their chromosome street address (like C11orf96). Ready to zoom in? Pick any path below!',
           mechanism:
             'Roughly 12–15% of human protein-coding genes sit in the "Tdark" Unknome with minimal experimental perturbation data or pathway assignment.',
           evidence:
@@ -159,31 +165,31 @@ export const EXPEDITION_NODES = {
       },
     ],
     canvasPortals: [
-      { targetId: 'chromosomes-frontier', label: 'Zoom: 24 Chromosomes', x: 25, y: 67 },
-      { targetId: 'chromatin-origami', label: 'Zoom: 3D Chromatin Loops', x: 67, y: 31 },
-      { targetId: 'molecular-factory', label: 'Zoom: DNA → Protein Factory', x: 54, y: 60 },
+      { targetId: 'chromosomes-frontier', label: 'Zoom: 24 Chromosomes', x: 22, y: 78 },
+      { targetId: 'chromatin-origami', label: 'Zoom: 3D Folding Loops', x: 74, y: 38 },
+      { targetId: 'molecular-factory', label: 'Zoom: DNA → Protein Factory', x: 52, y: 80 },
     ],
     branches: [
       {
         targetId: 'chromosomes-frontier',
         title: 'Zoom into the 24 Chromosomes',
-        scale: '5 µm',
+        scale: 'Chromosome View',
         tier: 'unknown',
         question: 'Why did 97% of our chromosome length surprise scientists after sequencing finished?',
       },
       {
         targetId: 'chromatin-origami',
         title: 'Zoom into 3D DNA Origami',
-        scale: '30 nm',
+        scale: '3D Loops View',
         tier: 'verified',
         question: 'How does a switch 1,000,000 letters away turn a gene ON without touching it?',
       },
       {
         targetId: 'molecular-factory',
         title: 'Zoom into the Molecular Factory',
-        scale: '2 nm',
+        scale: 'Assembly Line',
         tier: 'verified',
-        question: 'How do cells unzip DNA, snip out introns, and assemble proteins?',
+        question: 'How do cells unzip DNA, cut out spacer text, and assemble proteins?',
       },
     ],
   },
@@ -195,11 +201,13 @@ export const EXPEDITION_NODES = {
     shortTitle: '24 Chromosomes',
     title: '24 Monuments, Viral Fossils & Newly Read Continents',
     scaleBadge: '5 µm · Complete T2T Chromosome Structure',
-    illustration: '/illustrations/chromosome-frontier.png',
+    newcomerScale: 'Chromosome Scale · Protective Tips to Dark Stretches',
+    illustration: '/illustrations/chromosome-frontier.webp',
+    fallbackIllustration: '/illustrations/chromosome-frontier.png',
     scene3d: 'karyotype3d',
     lead: {
       intuition:
-        'Inside the nucleus, DNA is divided into 24 distinct human chromosome types (1–22, X, and Y). In 2022–2023 scientists finally read every last missing letter from tip to tip—revealing huge newly mapped territories we still barely understand.',
+        'Inside the cell, DNA is packed onto 24 distinct human chromosome types (1–22, X, and Y). In 2022–2023 scientists finally read every last missing letter from tip to tip—revealing huge newly mapped territories we still barely understand.',
       mechanism:
         'Telomere-to-Telomere (T2T-CHM13v2.0 + T2T-Y) long-read sequencing closed ~238 Mb of repetitive centromeric HOR arrays, acrocentric rDNA arms, and Yq12 heterochromatin.',
       evidence:
@@ -208,14 +216,15 @@ export const EXPEDITION_NODES = {
     hotspots: [
       {
         id: 'hs-telomere',
-        x: 14,
-        y: 44,
-        zoomScale: 1.65,
+        x: 20,
+        y: 34,
+        zoomScale: 1.24,
         tier: 'verified',
         title: 'Protective Telomere Caps (TTAGGG)n',
+        newcomerTitle: 'Protective Shoelace-Tip End Caps',
         detail: {
           intuition:
-            'Like plastic shoelace aglets, thousands of repeated TTAGGG letters protect chromosome ends from fraying or fusing together when cells divide.',
+            'Like plastic shoelace aglets, thousands of repeated TTAGGG letters protect chromosome ends from fraying or sticking together when cells divide.',
           mechanism:
             'Shelterin protein complexes cap G-rich 3′ telomeric overhangs into T-loops; telomerase (TERT) maintains length in germ and stem cells.',
           evidence:
@@ -224,14 +233,15 @@ export const EXPEDITION_NODES = {
       },
       {
         id: 'hs-centromere',
-        x: 42,
-        y: 44,
-        zoomScale: 1.6,
+        x: 40,
+        y: 62,
+        zoomScale: 1.24,
         tier: 'verified',
         title: 'Centromere Kinetochore & Spindles',
+        newcomerTitle: 'Pinched Waist Anchor (For Cell Division)',
         detail: {
           intuition:
-            'The pinched waist of every chromosome grabs onto cerulean cellular cables during cell division so each daughter cell inherits exactly 46 chromosomes.',
+            'The pinched waist of every chromosome grabs onto blue cellular cables during cell division so each new cell inherits the exact right number of chromosomes.',
           mechanism:
             'CENP-A epigenetic nucleosomes assemble on alpha-satellite Higher-Order Repeats (HORs), anchoring kinetochore microtubule fibers.',
           evidence:
@@ -241,13 +251,14 @@ export const EXPEDITION_NODES = {
       {
         id: 'hs-coding-vs-repeats',
         x: 56,
-        y: 38,
-        zoomScale: 1.6,
+        y: 44,
+        zoomScale: 1.24,
         tier: 'debated',
         title: '1.5% Coding vs. 65% Debated Repeats',
+        newcomerTitle: 'Tiny Protein Islands vs. Ancient Virus Fossils',
         detail: {
           intuition:
-            'Only ~3.2% of our chromosome length holds proven protein recipes and switches. Most of the middle consists of ancient viral & jumping-gene fossils whose everyday importance scientists actively debate.',
+            'Only ~3.2% of our chromosome length holds proven protein recipes and switches. Most of the middle consists of ancient viral & jumping-gene fossils whose everyday usefulness scientists still debate.',
           mechanism:
             'LINE-1 (17%), Alu (11%), and ERV/LTR relics make up ~45% of human DNA; rare insertions (e.g., placental ERVW-1) became vital, while most drift neutrally.',
           evidence:
@@ -257,13 +268,14 @@ export const EXPEDITION_NODES = {
       {
         id: 'hs-t2t-tail',
         x: 78,
-        y: 54,
-        zoomScale: 1.6,
+        y: 28,
+        zoomScale: 1.24,
         tier: 'unknown',
         title: 'T2T Heterochromatic Dark Continents',
+        newcomerTitle: 'Newly Read Stretches (Jobs Still Unknown)',
         detail: {
           intuition:
-            'These massive terracotta satellite blocks—like half of the Y chromosome and the short arms of Chromosomes 13, 14, 15, 21, and 22—were literal blank gaps until 2022–2023. Their role in health is largely unmapped.',
+            'These massive coral-colored blocks—like half of the Y chromosome and the tips of five chromosomes—were literal blank gaps until 2022–2023. Scientists can now spell them, yet their role in health is largely unmapped.',
           mechanism:
             'Megabase HSat1–3 tandem arrays and acrocentric rDNA pseudo-homologous regions resolved via PacBio HiFi + Oxford Nanopore ultra-long reads.',
           evidence:
@@ -274,13 +286,13 @@ export const EXPEDITION_NODES = {
     steps: [
       {
         stepNumber: 1,
-        title: 'From Telomere Aglets to Centromere Anchors',
+        title: 'Shoelace End Caps & Division Anchors',
         diagramId: 'telomere-to-tail',
         hotspotId: 'hs-telomere',
         tier: 'verified',
         copy: {
           intuition:
-            'Every chromosome starts with golden protective TTAGGG caps at its tips and a pinched waist (centromere) that guarantees accurate inheritance when cells split.',
+            'Every chromosome starts with golden protective tips (like shoelace aglets) and a pinched waist that makes sure splitting cells share DNA evenly.',
           mechanism:
             'Shelterin-bound telomeres and CENP-A kinetochore attachments are mechanistically verified structural pillars of genome stability.',
           evidence:
@@ -295,7 +307,7 @@ export const EXPEDITION_NODES = {
         tier: 'debated',
         copy: {
           intuition:
-            'Zooming along the chromosome reveals a huge shock: protein-coding genes take up only ~1.5% of the letters! Around 45% is ancient jumping-gene and viral fossils.',
+            'Moving along the chromosome reveals a huge shock: protein-making recipes take up only ~1.5% of our letters! Around 45% is ancient jumping-gene and virus fossils.',
           mechanism:
             'ENCODE finds ~80% of bases show transient biochemical contact, whereas 240-mammal Zoonomia comparisons find ~10.7% under purifying evolutionary selection.',
           evidence:
@@ -304,13 +316,13 @@ export const EXPEDITION_NODES = {
       },
       {
         stepNumber: 3,
-        title: 'When Evolution Scavenges Ancient Viruses (ERVW-1)',
+        title: 'When Evolution Recycles Ancient Viruses',
         diagramId: 'cohesin-loop',
         hotspotId: 'hs-centromere',
         tier: 'verified',
         copy: {
           intuition:
-            'Not all repetitive DNA is idle! On Chromosome 7, primates domesticated an ancient retrovirus envelope gene (Syncytin-1) to fuse placenta cells during pregnancy.',
+            'Not all virus fossils are idle! On Chromosome 7, human ancestors domesticated an ancient virus gene (Syncytin-1) to build the placenta during pregnancy.',
           mechanism:
             'ERVW-1 retains a conserved fusogenic retroviral env ORF expressed selectively in placental syncytiotrophoblasts.',
           evidence:
@@ -319,13 +331,13 @@ export const EXPEDITION_NODES = {
       },
       {
         stepNumber: 4,
-        title: 'Newly Read T2T Continents: Letters Known, Roles Unknown',
+        title: 'Newly Read Continents: Letters Known, Roles Unknown',
         diagramId: 'unknome-question',
         hotspotId: 'hs-t2t-tail',
         tier: 'unknown',
         copy: {
           intuition:
-            'Over 50% of the human Y chromosome (~30 Mb) and five acrocentric short arms remained blank gaps until 2022–2023. We can now spell them—but still ask what they do.',
+            'Over 50% of the human Y chromosome (~30 million letters) remained blank gaps until 2023. We can now spell every letter—but still ask what these dense blocks do.',
           mechanism:
             'Pericentromeric HSat repeats and acrocentric short arms exhibit hypervariable repeat copy numbers whose clinical impact remains uncharted.',
           evidence:
@@ -334,28 +346,28 @@ export const EXPEDITION_NODES = {
       },
     ],
     canvasPortals: [
-      { targetId: 'unknome-vus-frontier', label: 'Zoom: Unknome & T2T Frontier', x: 78, y: 62 },
-      { targetId: 'chromatin-origami', label: 'Zoom: Unwind 3D Chromatin', x: 28, y: 36 },
+      { targetId: 'unknome-vus-frontier', label: 'Zoom: Mystery Genes & VUS', x: 76, y: 78 },
+      { targetId: 'chromatin-origami', label: 'Zoom: Unwind 3D Loops', x: 22, y: 80 },
     ],
     branches: [
       {
         targetId: 'unknome-vus-frontier',
-        title: 'Enter Terra Incognita (Unknome & VUS)',
-        scale: 'Genome Frontier',
+        title: 'Enter Terra Incognita (Mysteries & Uncertain Variants)',
+        scale: 'Unknown Frontier',
         tier: 'unknown',
-        question: 'How do we map the 2,500 unknown genes and 47% uncertain clinical variants?',
+        question: 'How do we map the 2,500 unknown genes and 47% uncertain patient test results?',
       },
       {
         targetId: 'chromatin-origami',
-        title: 'Unwind Into 3D Chromatin Origami',
-        scale: '30 nm',
+        title: 'Unwind Into 3D DNA Origami',
+        scale: '3D Loops View',
         tier: 'verified',
         question: 'Zoom inside a chromosome band to see how genes fold and switch ON.',
       },
     ],
     externalLaunch: {
       tab: 'atlas',
-      label: 'Explore All 24 T2T Chromosomes in Detail →',
+      label: 'Explore All 24 Human Chromosomes in Detail →',
     },
   },
 
@@ -363,14 +375,16 @@ export const EXPEDITION_NODES = {
     id: 'chromatin-origami',
     parentId: 'cell-root',
     level: 1,
-    shortTitle: '3D Chromatin Origami',
+    shortTitle: '3D DNA Origami',
     title: '3D DNA Origami: Switches a Million Letters Away',
     scaleBadge: '30 nm · Nucleosomes, Methylation & Cohesin Loops',
-    illustration: '/illustrations/chromatin-origami.png',
+    newcomerScale: '3D Folding Scale · Spools, Locks & Loop Motors',
+    illustration: '/illustrations/chromatin-origami.webp',
+    fallbackIllustration: '/illustrations/chromatin-origami.png',
     scene3d: 'chromatin3d',
     lead: {
       intuition:
-        'Why do switches outside genes matter so much? Because DNA folds into 3D origami! Protein spools pack chapters away, methyl caps lock them, and ring motors reel distant switches right onto target genes across a million base pairs.',
+        'Why do switches outside genes matter so much? Because DNA folds into 3D origami! Protein spools pack chapters away, chemical padlocks seal them, and ring motors reel distant switches right onto target genes across a million letters.',
       mechanism:
         'Nucleosome wrapping (147 bp), CpG methylation, and CTCF/cohesin loop extrusion dynamically wire distal enhancers (like SHH ZRS and MCM6/LCT -13910*T) to target promoters.',
       evidence:
@@ -379,14 +393,15 @@ export const EXPEDITION_NODES = {
     hotspots: [
       {
         id: 'hs-nucleosomes',
-        x: 16,
-        y: 24,
-        zoomScale: 1.6,
+        x: 18,
+        y: 26,
+        zoomScale: 1.25,
         tier: 'verified',
         title: 'Histone Octamer Spools (147 bp)',
+        newcomerTitle: 'Protein Spools (Thread Around a Bobbin)',
         detail: {
           intuition:
-            'DNA wraps neatly 1.65 turns around barrel-shaped protein spools (histones), like thread around a bobbin, protecting it and controlling which lines can be read.',
+            'DNA wraps neatly around barrel-shaped protein spools—like thread around a bobbin—protecting the strand and controlling which sections can be read.',
           mechanism:
             'Each nucleosome core binds ~147 bp around an octamer of H2A, H2B, H3, and H4; chemical acetyl/methyl tails dictate open vs. closed spacing.',
           evidence:
@@ -395,14 +410,15 @@ export const EXPEDITION_NODES = {
       },
       {
         id: 'hs-methyl-locks',
-        x: 21,
+        x: 22,
         y: 66,
-        zoomScale: 1.65,
+        zoomScale: 1.28,
         tier: 'verified',
         title: 'CpG Methylation Chemical Locks',
+        newcomerTitle: 'Chemical "Off" Padlocks on Genes',
         detail: {
           intuition:
-            'Small terracotta chemical tags attach directly onto C-G base pairs without changing the letters—acting like padlock seals that silence that gene across cell divisions.',
+            'Small coral-colored chemical tags snap onto DNA without changing any letters—acting like padlock seals that keep a gene silent even when a cell copies itself.',
           mechanism:
             '5-methylcytosine (5mC) at promoter CpG islands recruits MeCP2/MBD repressors and HDACs, locking chromatin into silent heterochromatin.',
           evidence:
@@ -412,13 +428,14 @@ export const EXPEDITION_NODES = {
       {
         id: 'hs-cohesin-ring',
         x: 44,
-        y: 43,
-        zoomScale: 1.6,
+        y: 45,
+        zoomScale: 1.26,
         tier: 'verified',
         title: 'Cohesin Loop Motor & CTCF Anchors',
+        newcomerTitle: 'Ring Motor Reeling 3D DNA Loops',
         detail: {
           intuition:
-            'This glowing blue ring acts like a carabiner reeling DNA into giant 3D loops—bringing a limb-development switch 1,000,000 letters away straight against the SHH gene!',
+            'This glowing blue ring acts like a carabiner reeling DNA into giant 3D loops—bringing a thumb-shaping switch 1,000,000 letters away straight against its target gene!',
           mechanism:
             'SMC cohesin rings extrude chromatin until arrested by convergent CTCF boundary insulators, confining enhancer contacts within a Topologically Associating Domain (TAD).',
           evidence:
@@ -427,14 +444,15 @@ export const EXPEDITION_NODES = {
       },
       {
         id: 'hs-enhancer-hub',
-        x: 72,
+        x: 71,
         y: 48,
-        zoomScale: 1.6,
+        zoomScale: 1.26,
         tier: 'correlated',
         title: 'Enhancer Hub & GWAS Origami Web',
+        newcomerTitle: 'Distant Dimmer Switch Turning a Gene On',
         detail: {
           intuition:
-            'Here a golden enhancer switch touches a promoter to launch glowing emerald RNA messages. Over 90% of statistical disease clues sit in switches like this—many still being mapped!',
+            'Here a golden dimmer switch touches a gene starter to release glowing green messages. Over 90% of statistical disease clues sit in switches like this—many still being mapped!',
           mechanism:
             'Proven cases like MCM6 -13910*T (LCT adult lactase persistence) sit inside neighboring genes; meanwhile, 9p21.3 heart-risk SNPs remain Tier 2 statistical correlations.',
           evidence:
@@ -445,13 +463,13 @@ export const EXPEDITION_NODES = {
     steps: [
       {
         stepNumber: 1,
-        title: 'Wrapping DNA Around Histone Barrels',
+        title: 'Wrapping DNA Around Protein Spools',
         diagramId: 'nucleosome-wrap',
         hotspotId: 'hs-nucleosomes',
         tier: 'verified',
         copy: {
           intuition:
-            'Every 147 letters of DNA wraps cleanly around an 8-part histone spool. Loosely spaced spools invite readers in; methyl-capped spools pack tight and shut the gene down.',
+            'Every 147 letters of DNA wraps cleanly around an 8-part protein spool. Loose spools invite readers in; padlocked spools pack tight and shut the gene down.',
           mechanism:
             'Chromatin remodelers (SWI/SNF) slide nucleosomes aside at active promoters while DNMT methyltransferases add 5mC locks at silenced CpGs.',
           evidence:
@@ -460,13 +478,13 @@ export const EXPEDITION_NODES = {
       },
       {
         stepNumber: 2,
-        title: 'Reeling a 1-Million-Letter Loop Through Cohesin',
+        title: 'Reeling a 1-Million-Letter Loop Through a Ring',
         diagramId: 'cohesin-loop',
         hotspotId: 'hs-cohesin-ring',
         tier: 'verified',
         copy: {
           intuition:
-            'The switch that shapes a human thumb sits 1,000,000 letters away from the SHH gene inside a totally different gene—yet cohesin reels them face-to-face in 3D space!',
+            'The switch that tells an embryo where to grow a thumb sits 1,000,000 letters away inside a completely unrelated gene—yet this blue ring reels them face-to-face in 3D space!',
           mechanism:
             'Disrupting CTCF boundaries or mutating the ZRS limb enhancer causes polydactyly (extra fingers) while leaving the SHH protein sequence 100% untouched.',
           evidence:
@@ -475,13 +493,13 @@ export const EXPEDITION_NODES = {
       },
       {
         stepNumber: 3,
-        title: 'How Adults Digest Milk Without Changing the LCT Gene',
+        title: 'How Adults Digest Milk Without Changing the Milk Gene',
         diagramId: 'lactase-switch',
         hotspotId: 'hs-enhancer-hub',
         tier: 'verified',
         copy: {
           intuition:
-            'Lactose-tolerant adults carry the exact same milk-enzyme gene as everyone else—one single C→T switch 14,000 letters upstream inside MCM6 keeps the promoter open after infancy!',
+            'Lactose-tolerant adults carry the exact same milk-enzyme gene as everyone else—one single C→T switch 14,000 letters away keeps that gene switched ON after babyhood!',
           mechanism:
             'rs4988235 (-13910*T) generates an OCT-1 transcription factor binding motif that prevents post-weaning CpG methylation of the LCT promoter.',
           evidence:
@@ -490,13 +508,13 @@ export const EXPEDITION_NODES = {
       },
       {
         stepNumber: 4,
-        title: 'Why 90% of Disease GWAS Hits Hide in Unsolved Origami',
+        title: 'Why 90% of Disease Clues Hide in Unsolved Loops',
         diagramId: 'transposon-sea',
         hotspotId: 'hs-methyl-locks',
         tier: 'correlated',
         copy: {
           intuition:
-            'Because DNA folds across huge 3D distances, when studies link a non-coding letter to heart disease (like Chr 9p21.3), scientists still have to hunt which gene it loops to in 3D.',
+            'Because DNA folds across huge 3D distances, when big health studies link a non-coding letter to heart disease, scientists still have to trace which gene it loops to.',
           mechanism:
             'Linkage disequilibrium bundles dozens of co-inherited SNPs across distal enhancers, requiring CRISPRi Perturb-seq in specific cell types to prove causality.',
           evidence:
@@ -505,29 +523,29 @@ export const EXPEDITION_NODES = {
       },
     ],
     canvasPortals: [
-      { targetId: 'molecular-factory', label: 'Zoom: Unzip & Build Protein', x: 76, y: 55 },
-      { targetId: 'unknome-vus-frontier', label: 'Zoom: Unsolved Non-Coding Frontier', x: 26, y: 74 },
+      { targetId: 'molecular-factory', label: 'Zoom: Unzip & Build Protein', x: 75, y: 58 },
+      { targetId: 'unknome-vus-frontier', label: 'Zoom: Unsolved Loops & VUS', x: 26, y: 76 },
     ],
     branches: [
       {
         targetId: 'molecular-factory',
         title: 'Zoom Inside the Molecular Factory',
-        scale: '2 nm',
+        scale: 'Assembly Line',
         tier: 'verified',
-        question: 'Watch RNA Polymerase copy the open gene, cut introns, and translate proteins.',
+        question: 'Watch cells copy the open gene, cut out spacer text, and translate proteins.',
       },
       {
         targetId: 'unknome-vus-frontier',
-        title: 'Inspect the Unsolved Non-Coding Frontier',
-        scale: 'Frontier',
+        title: 'Inspect the Unsolved DNA Frontier',
+        scale: 'Unknown Frontier',
         tier: 'correlated',
-        question: 'Why are thousands of non-coding switches and VUS still unsolved?',
+        question: 'Why are thousands of non-coding switches and uncertain test results still unsolved?',
       },
     ],
     externalLaunch: {
       tab: 'sandbox',
       templateId: 'mcm6-lct',
-      label: 'Experiment with MCM6/LCT & Methylation Locks in 3D Lab →',
+      label: 'Test the Milk Switch & Padlocks Yourself in 3D Lab →',
     },
   },
 
@@ -536,13 +554,15 @@ export const EXPEDITION_NODES = {
     parentId: 'cell-root',
     level: 1,
     shortTitle: 'Molecular Factory',
-    title: 'The Molecular Factory: Unzipping, Splicing & Translating',
+    title: 'The Molecular Factory: Unzipping, Editing & Building Proteins',
     scaleBadge: '2 nm – 0.34 nm · Central Dogma Assembly Line',
-    illustration: '/illustrations/molecular-factory.png',
+    newcomerScale: 'Molecular Assembly Line · Copying to Building Proteins',
+    illustration: '/illustrations/molecular-factory.webp',
+    fallbackIllustration: '/illustrations/molecular-factory.png',
     scene3d: 'helix3d',
     lead: {
       intuition:
-        'Follow one genetic message from left to right across the molecular assembly line: first an enzyme unzips DNA into an RNA draft, then a molecular editor cuts out non-coding spacer loops, and finally a ribosome turns 3-letter words into protein beads.',
+        'Follow one genetic message from left to right across the molecular assembly line: first a copier unzips DNA into an RNA draft, then molecular scissors cut out non-coding spacer loops, and finally a protein builder turns 3-letter words into building-block chains.',
       mechanism:
         'RNA Polymerase II transcribes pre-mRNA (T→U), the spliceosome excises introns via canonical GT…AG borders, and ribosomes translate consecutive triplet codons via tRNA anticodons.',
       evidence:
@@ -551,14 +571,15 @@ export const EXPEDITION_NODES = {
     hotspots: [
       {
         id: 'hs-pol2',
-        x: 18,
+        x: 20,
         y: 49,
-        zoomScale: 1.65,
+        zoomScale: 1.25,
         tier: 'verified',
         title: 'RNA Polymerase II Unzipping DNA',
+        newcomerTitle: 'Copy Machine Unzipping DNA',
         detail: {
           intuition:
-            'This glowing emerald machine glides down the double helix, separates the two strands locally, and writes a fresh single-stranded RNA working copy without harming the master DNA.',
+            'This glowing emerald machine glides down the DNA spiral, separates the two strands gently, and writes a fresh RNA working copy without harming the master DNA.',
           mechanism:
             'RNA Pol II reads the 3′→5′ template strand to synthesize a 5′→3′ pre-mRNA matching the coding strand (with Uracil replacing Thymine).',
           evidence:
@@ -569,12 +590,13 @@ export const EXPEDITION_NODES = {
         id: 'hs-spliceosome',
         x: 49,
         y: 52,
-        zoomScale: 1.65,
+        zoomScale: 1.28,
         tier: 'verified',
         title: 'Spliceosome Excising Intron Lariat (GT…AG)',
+        newcomerTitle: 'Molecular Scissors Cutting Out Spacer Text',
         detail: {
           intuition:
-            'Human genes are interrupted by non-coding spacer paragraphs (introns). This blue-and-amber editor spots exact "GT" and "AG" flags, loops out the terracotta intron, and stitches exons seamlessly.',
+            'Human genes contain long spacer paragraphs called introns. These blue-and-amber scissors spot exact "GT" and "AG" border flags, snip out the coral loop, and stitch the real recipe cleanly together.',
           mechanism:
             'snRNPs (U1, U2, U4/U5/U6) recognize the 5′ GU donor, branchpoint A, and 3′ AG acceptor; mutating GT or AG causes intron retention or exon skipping.',
           evidence:
@@ -583,14 +605,15 @@ export const EXPEDITION_NODES = {
       },
       {
         id: 'hs-ribosome',
-        x: 83,
-        y: 55,
-        zoomScale: 1.6,
+        x: 80,
+        y: 54,
+        zoomScale: 1.25,
         tier: 'verified',
         title: 'Ribosome Translating Triplet Codons',
+        newcomerTitle: 'Protein Builder Reading 3-Letter Words',
         detail: {
           intuition:
-            'The ribosome slides along edited mRNA reading 3 letters at a time (AUG, GAG, AAG…). Each 3-letter word calls in a matching amino acid bead to grow a protein chain.',
+            'The ribosome slides along the edited RNA reading 3 letters at a time (AUG, GAG, AAG…). Each 3-letter word calls in one matching amino acid bead to grow a protein chain.',
           mechanism:
             '64 triplet codons deterministically specify 20 standard amino acids plus 3 stop signals (UAA, UAG, UGA); frameshifts scramble every downstream triplet.',
           evidence:
@@ -599,14 +622,15 @@ export const EXPEDITION_NODES = {
       },
       {
         id: 'hs-folding-limit',
-        x: 78,
-        y: 24,
-        zoomScale: 1.7,
+        x: 76,
+        y: 26,
+        zoomScale: 1.28,
         tier: 'debated',
         title: 'Where Rules End: Folding & Splicing Variants',
+        newcomerTitle: 'Where Certainty Stops: 3D Folding & Splicing Mixes',
         detail: {
           intuition:
-            'Predicting the string of amino acid beads is 100% solved! Yet knowing how one subtle swap folds in a crowded cell—or which alternative splice isoforms a brain cell prefers—often remains unresolved.',
+            'Predicting the exact string of protein beads is 100% solved! Yet knowing how one rare letter swap changes the protein’s 3D fold in a crowded cell—or which mix of cut-and-pasted parts a brain cell prefers—often remains unconfirmed.',
           mechanism:
             '~95% of multi-exon human genes undergo alternative splicing; tissue-specific isoform functions and rare missense stability impacts frequently exceed pure sequence rules.',
           evidence:
@@ -617,13 +641,13 @@ export const EXPEDITION_NODES = {
     steps: [
       {
         stepNumber: 1,
-        title: 'Unzipping & Copying the Master Book',
+        title: 'Unzipping & Photocopying the Master Book',
         diagramId: 'pol2-unzip',
         hotspotId: 'hs-pol2',
         tier: 'verified',
         copy: {
           intuition:
-            'DNA stays safely inside the nucleus like a rare reference book. RNA Polymerase makes disposable photocopies (pre-mRNA) of one gene at a time.',
+            'DNA stays safely inside the cell center like a rare master reference book. A copying enzyme makes disposable RNA notes of one gene at a time.',
           mechanism:
             '5′-capped pre-mRNA elongates at ~2,000 nucleotides per minute with proofreading fidelity.',
           evidence:
@@ -632,13 +656,13 @@ export const EXPEDITION_NODES = {
       },
       {
         stepNumber: 2,
-        title: 'Snipping Out Introns at Exact GT…AG Borders',
+        title: 'Snipping Out Spacer Loops at Exact GT…AG Flags',
         diagramId: 'splice-lariat',
         hotspotId: 'hs-spliceosome',
         tier: 'verified',
         copy: {
           intuition:
-            'Before leaving the nucleus, the spliceosome cuts out terracotta intron loops at conserved GT…AG borders. Breaking even ONE border letter causes genetic diseases like β-thalassemia.',
+            'Molecular scissors cut out coral spacer loops wherever they spot exact "GT" and "AG" border flags. Breaking even ONE flag letter causes blood diseases like β-thalassemia.',
           mechanism:
             'Canonical 5′ GT and 3′ AG dinucleotides anchor U1/U2AF binding; alternative splicing mixes exons to build multiple proteins from one gene.',
           evidence:
@@ -647,13 +671,13 @@ export const EXPEDITION_NODES = {
       },
       {
         stepNumber: 3,
-        title: 'Three Letters = One Amino Acid Word',
+        title: 'Three Letters = One Protein Building Block',
         diagramId: 'ribosome-triplet',
         hotspotId: 'hs-ribosome',
         tier: 'verified',
         copy: {
           intuition:
-            'Inside the cytoplasm, the ribosome reads edited mRNA strictly in triplets. Because the code has no spaces between words, deleting even 1 letter ruins every word after it.',
+            'The protein builder reads edited RNA strictly in 3-letter words. Because there are no spaces between words, deleting even 1 single letter scrambles every word after it!',
           mechanism:
             'Frameshift indels shift the triplet reading frame until hitting a premature stop codon, triggering Nonsense-Mediated mRNA Decay (NMD).',
           evidence:
@@ -662,13 +686,13 @@ export const EXPEDITION_NODES = {
       },
       {
         stepNumber: 4,
-        title: 'Choose Your Zoom: Single-Letter Proof vs. VUS Cliff',
+        title: 'Choose Your Zoom: Proven Typo vs. Uncertain Result',
         diagramId: 'vus-cliff',
         hotspotId: 'hs-folding-limit',
         tier: 'unknown',
         copy: {
           intuition:
-            'Now pick a zoom path below: follow ONE single letter swap all the way to human red blood cells (100% proven), OR see why half of clinical DNA mutations leave doctors saying “Uncertain.”',
+            'Pick a path below: follow ONE single letter swap all the way to human red blood cells (100% proven), OR see why nearly half of medical DNA results still leave doctors saying "Uncertain."',
           mechanism:
             'Contrasts solved Mendelian structural mechanisms (HBB Glu6Val) against unassayed missense variants (BRCA1 VUS) and Unknome proteins.',
           evidence:
@@ -677,23 +701,23 @@ export const EXPEDITION_NODES = {
       },
     ],
     canvasPortals: [
-      { targetId: 'single-letter-fate', label: 'Zoom: One Letter Fate (0.34 nm)', x: 18, y: 63 },
-      { targetId: 'unknome-vus-frontier', label: 'Zoom: BRCA1 VUS & Unknowns', x: 78, y: 31 },
+      { targetId: 'single-letter-fate', label: 'Zoom: One Letter Typo', x: 20, y: 66 },
+      { targetId: 'unknome-vus-frontier', label: 'Zoom: Uncertain DNA Tests (VUS)', x: 76, y: 34 },
     ],
     branches: [
       {
         targetId: 'single-letter-fate',
-        title: 'Zoom to 0.34 nm: One Letter Out of 6 Billion',
-        scale: '0.34 nm',
+        title: 'Zoom to 1 Letter Out of 6 Billion',
+        scale: 'Single Letter',
         tier: 'verified',
-        question: 'See visually how changing a single A to T transforms hemoglobin protein and blood cells.',
+        question: 'See visually how changing one single A to T transforms hemoglobin and red blood cells.',
       },
       {
         targetId: 'unknome-vus-frontier',
-        title: 'Jump to the Clinical VUS & Unknome Cliff',
-        scale: 'Frontier',
+        title: 'Jump to the Uncertain Variant & Mystery Frontier',
+        scale: 'Unknown Frontier',
         tier: 'unknown',
-        question: 'If we know every codon, why are 47% of medical DNA variants still "Uncertain"?',
+        question: 'If we know every 3-letter word, why are 47% of patient DNA results still "Uncertain"?',
       },
     ],
   },
@@ -703,13 +727,15 @@ export const EXPEDITION_NODES = {
     parentId: 'molecular-factory',
     level: 2,
     shortTitle: 'One Letter Fate',
-    title: 'One Letter Out of Six Billion: Atomic Swap to Human Cell',
+    title: 'One Letter Out of Six Billion: Single Typo to Human Cell',
     scaleBadge: '0.34 nm ➔ 8 µm · Multi-Scale Causal Chain',
-    illustration: '/illustrations/mutation-impact.png',
+    newcomerScale: 'Single Base Pair ➔ Whole Blood Cell',
+    illustration: '/illustrations/mutation-impact.webp',
+    fallbackIllustration: '/illustrations/mutation-impact.png',
     scene3d: 'helix3d',
     lead: {
       intuition:
-        'This single illustration bridges 5 orders of magnitude: one glowing terracotta base-pair swap in the HBB gene alters one sticky amino acid on hemoglobin, stacking proteins into rigid rods that bend round red blood cells into sickles.',
+        'This illustration connects DNA atoms straight to whole human cells: one glowing coral letter swap in the blood gene makes oxygen-carrying hemoglobin stick together into rigid rods, bending round red blood cells into crescents.',
       mechanism:
         'HBB c.20A>T (rs334, classic Glu6Val) replaces negatively charged surface Glutamate with hydrophobic Valine; deoxygenated HbS polymerizes into 14-strand fibers, distorting erythrocytes.',
       evidence:
@@ -718,14 +744,15 @@ export const EXPEDITION_NODES = {
     hotspots: [
       {
         id: 'hs-single-rung',
-        x: 18,
+        x: 20,
         y: 46,
-        zoomScale: 1.7,
+        zoomScale: 1.26,
         tier: 'verified',
         title: 'One Base Swap: GAG → GTG (rs334)',
+        newcomerTitle: 'One Single Letter Flips (A → T)',
         detail: {
           intuition:
-            'Out of 6.1 billion DNA letters, changing ONE single Adenine (A) to Thymine (T) flips codon 6/7 from GAG (water-loving Glutamate) to GTG (oil-like Valine).',
+            'Out of 6.1 billion DNA letters, changing ONE single A to T flips one 3-letter word from water-loving Glutamate to sticky, oil-like Valine.',
           mechanism:
             'A>T transversion at chr11:5,227,002 (GRCh38) swaps acidic Glu for nonpolar Val on the outer β-globin helix.',
           evidence:
@@ -734,14 +761,15 @@ export const EXPEDITION_NODES = {
       },
       {
         id: 'hs-polymer-fiber',
-        x: 58,
+        x: 56,
         y: 48,
-        zoomScale: 1.65,
+        zoomScale: 1.26,
         tier: 'verified',
         title: 'Hydrophobic Sticky Patch & Rigid Polymer',
+        newcomerTitle: 'Sticky Proteins Snap Into Rigid Rods',
         detail: {
           intuition:
-            'Because oily Valine hates surrounding cell water, when hemoglobin drops off oxygen, mutated tetramers lock together into stiff molecular cables.',
+            'Because oily Valine avoids surrounding cell water, when hemoglobin drops off oxygen, mutated proteins lock together into stiff molecular cables.',
           mechanism:
             'Val6 docks into a hydrophobic EF-helix pocket (Phe85/Leu88) of an adjacent β-globin tetramer, nucleating rigid double-stranded polymers.',
           evidence:
@@ -750,14 +778,15 @@ export const EXPEDITION_NODES = {
       },
       {
         id: 'hs-red-cells',
-        x: 84,
-        y: 64,
-        zoomScale: 1.6,
+        x: 80,
+        y: 62,
+        zoomScale: 1.25,
         tier: 'verified',
         title: 'Biconcave Healthy vs. Sickled Red Cell',
+        newcomerTitle: 'Smooth Donut Cell vs. Sickled Cell',
         detail: {
           intuition:
-            'Soft donut-shaped red blood cells squeeze effortlessly through tiny capillaries. Rigid polymer rods stretch the cell into a stiff crescent sickle that clogs blood vessels—yet carrying just ONE copy protects against severe malaria!',
+            'Soft donut-shaped red blood cells glide easily through tiny vessels. Rigid protein rods stretch the cell into a stiff crescent—yet inheriting just ONE copy strongly protects against deadly malaria!',
           mechanism:
             'Homozygous HbSS causes sickle-cell anemia; heterozygous HbAS confers ~90% protection against severe Plasmodium falciparum malaria.',
           evidence:
@@ -767,13 +796,14 @@ export const EXPEDITION_NODES = {
       {
         id: 'hs-modifier-mystery',
         x: 44,
-        y: 28,
-        zoomScale: 1.65,
+        y: 30,
+        zoomScale: 1.25,
         tier: 'correlated',
         title: 'Modifier Mystery: Same Mutation, Different Lives',
+        newcomerTitle: 'Why Identical Typos Affect People Differently',
         detail: {
           intuition:
-            'Even in the best-understood genetic condition in history, two patients with the EXACT same A→T letter swap can experience wildly different pain levels because background modifier switches vary.',
+            'Even in the best-understood genetic condition in history, two people with the EXACT same A→T letter swap can have very different pain levels because background dimmer switches vary.',
           mechanism:
             'Trans-acting enhancers at BCL11A and HBS1L-MYB shift residual fetal hemoglobin (HbF) concentration, partially buffering HbS polymerization.',
           evidence:
@@ -790,7 +820,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         copy: {
           intuition:
-            'Look at the glowing terracotta rung on the left helix: swapping one letter changes Glutamate to Valine. Change the 3rd letter of that same codon (GAG→GAA) instead, and NOTHING happens (silent mutation)!',
+            'Look at the glowing coral rung on the left: swapping one letter turns Glutamate into Valine. Swap the 3rd letter of that same word (GAG→GAA) instead, and NOTHING changes!',
           mechanism:
             'Demonstrates exact biochemical polarity sensitivity vs. third-base wobble redundancy in the genetic code.',
           evidence:
@@ -805,7 +835,7 @@ export const EXPEDITION_NODES = {
         tier: 'verified',
         copy: {
           intuition:
-            'Normally hemoglobin molecules bounce harmlessly apart. One tiny hydrophobic Valine patch makes thousands snap together like Velcro rods whenever oxygen runs low.',
+            'Normally hemoglobin molecules bounce harmlessly apart. One tiny oil-like Valine patch makes thousands snap together like Velcro rods whenever oxygen runs low.',
           mechanism:
             'Deoxygenated T-state conformation exposes the Phe85/Leu88 acceptor pocket that captures Val6.',
           evidence:
@@ -814,13 +844,13 @@ export const EXPEDITION_NODES = {
       },
       {
         stepNumber: 3,
-        title: 'One Copy Protects Against Malaria; CRISPR Rewrites the Switch',
+        title: 'One Copy Fights Malaria; Gene Editing Flips a Backup Switch',
         diagramId: 'lactase-switch',
         hotspotId: 'hs-red-cells',
         tier: 'verified',
         copy: {
           intuition:
-            'In 2023, the first CRISPR gene-editing cure did not even fix HBB directly—it flipped a separate enhancer switch (BCL11A) so adults keep making healthy baby hemoglobin!',
+            'In 2023, the first CRISPR gene-editing cure did not even repair the blood gene directly—it flipped a separate dimmer switch so adults keep making healthy baby hemoglobin!',
           mechanism:
             'Disrupting the erythroid +58 kb BCL11A enhancer reactivates γ-globin (HbF), blocking HbS fiber polymerization.',
           evidence:
@@ -829,13 +859,13 @@ export const EXPEDITION_NODES = {
       },
       {
         stepNumber: 4,
-        title: 'The Limit: Why Can’t We Predict Every Mutation Like This?',
+        title: 'The Limit: Why Can’t Doctors Predict Every Typo Like This?',
         diagramId: 'vus-cliff',
         hotspotId: 'hs-modifier-mystery',
         tier: 'unknown',
         copy: {
           intuition:
-            'Sickle cell took 75 years of crystal structures and patient studies to prove. For thousands of newly discovered rare mutations in genes like BRCA1, science still does NOT know if one swap breaks the protein!',
+            'Solving sickle cell took 75 years of crystal snapshots and patient studies. For thousands of rare changes in genes like BRCA1, science still does NOT know if one swap breaks the protein!',
           mechanism:
             'Predicting subtle thermodynamic ΔΔG stability shifts and clinical penetrance from DNA sequence alone remains incomplete without MAVE/ClinVar proof.',
           evidence:
@@ -844,21 +874,21 @@ export const EXPEDITION_NODES = {
       },
     ],
     canvasPortals: [
-      { targetId: 'unknome-vus-frontier', label: 'Zoom: Why Half of Variants Are VUS', x: 44, y: 34 },
+      { targetId: 'unknome-vus-frontier', label: 'Zoom: Why 47% Are Uncertain', x: 44, y: 36 },
     ],
     branches: [
       {
         targetId: 'unknome-vus-frontier',
-        title: 'Explore Why Science Stops at VUS & The Unknome',
-        scale: 'Frontier',
+        title: 'Explore Why Science Stops at Uncertain Variants (VUS)',
+        scale: 'Unknown Frontier',
         tier: 'unknown',
-        question: 'Contrast HBB certainty with BRCA1 VUS and the 2,500-gene Unknome.',
+        question: 'Contrast HBB certainty with BRCA1 uncertain results and the 2,500 mystery genes.',
       },
     ],
     externalLaunch: {
       tab: 'sandbox',
       templateId: 'hbb',
-      label: 'Edit HBB Bases Yourself in 3D Mutation Lab →',
+      label: 'Edit Hemoglobin DNA Yourself in 3D Lab →',
     },
   },
 
@@ -867,13 +897,15 @@ export const EXPEDITION_NODES = {
     parentId: 'cell-root',
     level: 2,
     shortTitle: 'The Unknown Frontier',
-    title: 'Terra Incognita: The Unknome & Variants of Uncertain Significance',
+    title: 'Terra Incognita: Mystery Genes & Uncertain Test Results',
     scaleBadge: 'Frontier · 20% Sequence + 47% Clinical Variants Unknown',
-    illustration: '/illustrations/unknome-frontier.png',
+    newcomerScale: 'Frontier · Where Solved Science Meets Honest Mystery',
+    illustration: '/illustrations/unknome-frontier.webp',
+    fallbackIllustration: '/illustrations/unknome-frontier.png',
     scene3d: 'frontier3d',
     lead: {
       intuition:
-        'Look at where modern genomics stands today: on the left, crisp emerald ribbons show proteins and switches we have solved atom-by-atom. On the right, glowing terracotta silhouettes show what remains honest mystery—2,500+ Unknome genes and nearly half of all patient clinical variants.',
+        'Look at where DNA science stands today: on the left, crisp emerald ribbons show proteins we have solved down to every atom. On the right, glowing coral mist shows honest mystery—2,500+ unnamed human genes and nearly half of all patient DNA test findings.',
       mechanism:
         'Separates the 3.2% causally verified functional core from 11.8% statistical correlations, 65% actively debated repetitive/pervasive space, 20% unmapped T2T/Unknome territory, and ~47% ClinVar Variants of Uncertain Significance.',
       evidence:
@@ -884,12 +916,13 @@ export const EXPEDITION_NODES = {
         id: 'hs-solved-core',
         x: 24,
         y: 44,
-        zoomScale: 1.6,
+        zoomScale: 1.25,
         tier: 'verified',
         title: 'Solved Atomic Core (3.2% Genome · 47% ClinVar)',
+        newcomerTitle: 'Solved Core (3.2% of DNA · 47% of Patient Tests Settled)',
         detail: {
           intuition:
-            'Crisp, mapped biological machinery where scientists watched exact mechanisms work in living cells and confirmed multi-laboratory clinical consensus.',
+            'Crisp, mapped biological machinery where scientists watched exact cause-and-effect work in living cells and verified medical test results across multiple hospitals.',
           mechanism:
             'Characterized coding domains (e.g., BRCA1 RING/BRCT, HBB tetramer), canonical GT–AG splicing, and validated enhancers.',
           evidence:
@@ -899,13 +932,14 @@ export const EXPEDITION_NODES = {
       {
         id: 'hs-binding-pockets',
         x: 34,
-        y: 68,
-        zoomScale: 1.65,
+        y: 66,
+        zoomScale: 1.26,
         tier: 'correlated',
         title: 'Statistical Clues & Conserved Pockets (11.8%)',
+        newcomerTitle: 'Study Clues & Animal Comparisons (11.8%)',
         detail: {
           intuition:
-            'Regions preserved across 240 mammal species or repeatedly flagged by giant population GWAS studies—clear smoke signals pointing to biology still being unraveled.',
+            'DNA stretches preserved across 240 mammal species or flagged repeatedly in big population health studies—strong smoke signals pointing to biology still being unraveled.',
           mechanism:
             'Zoonomia evolutionary constraint and NHGRI-EBI GWAS linkage blocks awaiting causal fine-mapping.',
           evidence:
@@ -916,12 +950,13 @@ export const EXPEDITION_NODES = {
         id: 'hs-unknome-mist',
         x: 62,
         y: 52,
-        zoomScale: 1.6,
+        zoomScale: 1.25,
         tier: 'unknown',
         title: 'The 2,500-Gene "Unknome" (C11orf96, TMEM254)',
+        newcomerTitle: 'The ~2,500 Mystery Genes ("Unknome")',
         detail: {
           intuition:
-            'Human protein machines whose DNA letters we read cleanly, whose cells transcribe them—yet nobody knows what biochemical task they perform in your body.',
+            'Human protein machines whose DNA letters we read cleanly and whose cells actively build—yet nobody knows what job they actually perform inside your body.',
           mechanism:
             'Understudied conserved ORFs omitted from historical research funding due to publication bias toward well-known pathways.',
           evidence:
@@ -930,14 +965,15 @@ export const EXPEDITION_NODES = {
       },
       {
         id: 'hs-vus-cliff',
-        x: 84,
-        y: 68,
-        zoomScale: 1.6,
+        x: 78,
+        y: 66,
+        zoomScale: 1.25,
         tier: 'unknown',
         title: 'The 47% Clinical VUS Cliff (BRCA1 >4,800 VUS)',
+        newcomerTitle: '47% Uncertain Patient Results ("VUS")',
         detail: {
           intuition:
-            'When a real patient gets tested for cancer genes like BRCA1 today, the single most common unfamiliar finding is a VUS: "We see this rare change, and science cannot yet tell if it is harmless or dangerous."',
+            'When a patient gets tested for cancer genes like BRCA1 today, doctors often report a "VUS" (Variant of Uncertain Significance): "We see this rare change, and science cannot yet tell if it is harmless or harmful."',
           mechanism:
             'Rare missense and UTR variants lacking family co-segregation, diverse population allele frequencies, or functional MAVEs.',
           evidence:
@@ -949,12 +985,12 @@ export const EXPEDITION_NODES = {
       {
         stepNumber: 1,
         title: 'Reading All 3.055B Letters Was Only Chapter 1',
-        diagramId: 'telomere-to-tail',
+        diagramId: 'solved-vs-mystery',
         hotspotId: 'hs-solved-core',
         tier: 'verified',
         copy: {
           intuition:
-            'Finishing the gapless T2T human genome in 2022–2023 gave us every single letter on paper—yet owning a dictionary in an unfamiliar dialect does not automatically explain every paragraph.',
+            'Finishing the full human DNA sequence in 2022–2023 gave us every single letter on paper—yet owning a dictionary in an unfamiliar dialect does not automatically tell you what every paragraph means.',
           mechanism:
             'Sequence completeness decoupled physical assembly from functional and clinical annotation.',
           evidence:
@@ -969,7 +1005,7 @@ export const EXPEDITION_NODES = {
         tier: 'unknown',
         copy: {
           intuition:
-            'Over 2,500 human protein-coding genes still carry placeholder street-address names like C11orf96 or TMEM254 because research clustered around the same famous 10% of genes.',
+            'Over 2,500 active human genes still carry placeholder street-address names like C11orf96 or TMEM254 simply because earlier research focused heavily on the same famous 10% of genes.',
           mechanism:
             'Global genome-wide CRISPR screens and Pharos Tdark initiatives are systematically knocking out Unknome proteins to assign first-ever biological functions.',
           evidence:
@@ -978,13 +1014,13 @@ export const EXPEDITION_NODES = {
       },
       {
         stepNumber: 3,
-        title: 'The Clinical VUS Dilemma (~47% of Patient Variants)',
+        title: 'The Uncertain Patient Result Problem (47% VUS)',
         diagramId: 'vus-cliff',
         hotspotId: 'hs-vus-cliff',
         tier: 'unknown',
         copy: {
           intuition:
-            'Even in famous BRCA1, more variants sit in the Uncertain (VUS) bucket (>4,800) than in the Confirmed Pathogenic bucket (~3,900)! Honest science never guesses on patient risk.',
+            'Even in famous cancer gene BRCA1, more rare changes sit in the "Uncertain" bucket (4,886) than in the "Confirmed Risk" bucket (3,933)! Honest science never guesses on patient risk.',
           mechanism:
             'ACMG/AMP 2015 clinical standards prohibit treating computational scores (like CADD) alone as diagnostic proof.',
           evidence:
@@ -993,17 +1029,17 @@ export const EXPEDITION_NODES = {
       },
       {
         stepNumber: 4,
-        title: 'Check Live Real-World Evidence Yourself',
+        title: 'Look Up Real Genes & Patient Variants Yourself',
         diagramId: 'transposon-sea',
         hotspotId: 'hs-binding-pockets',
         tier: 'correlated',
         copy: {
           intuition:
-            'Use the Live Genome Search tool below to inspect BRCA1, Unknome gene C11orf96, verified Sickle-Cell rs334, or real ClinVar VUS rs587781623 directly against public Ensembl & ClinVar servers!',
+            'Use the Live Genome Search tool below to look up BRCA1, mystery gene C11orf96, proven sickle-cell rs334, or a real uncertain patient change (rs587781623) right now!',
           mechanism:
-            'Live CORS queries aggregate Ensembl GRCh38, MyGene.info, and MyVariant ClinVar/gnomAD/CADD data transparently.',
+            'Live queries aggregate Ensembl GRCh38, MyGene.info, and MyVariant ClinVar/gnomAD/CADD data transparently.',
           evidence:
-            'Connected live to rest.ensembl.org, myvariant.info, and mygene.info.',
+            'Connected to rest.ensembl.org, myvariant.info, and mygene.info.',
         },
       },
     ],
@@ -1012,7 +1048,7 @@ export const EXPEDITION_NODES = {
       {
         targetId: 'cell-root',
         title: 'Zoom Back Out to the Living Cell',
-        scale: '10 µm',
+        scale: 'Cell Overview',
         tier: 'verified',
         question: 'Return to the overview or choose a new zoom path from inside the nucleus.',
       },
@@ -1021,7 +1057,7 @@ export const EXPEDITION_NODES = {
       tab: 'inspector',
       mode: 'gene',
       query: 'BRCA1',
-      label: 'Inspect Live BRCA1 (3,933 Pathogenic vs. 4,886 VUS) →',
+      label: 'Check Live BRCA1: 3,933 Risk vs. 4,886 Uncertain →',
     },
   },
 };
